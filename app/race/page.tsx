@@ -684,6 +684,7 @@ export default function Corridas() {
 
   function startRace() {
     if (!rival) return;
+    if (!horse) return;
     const rivalName = rival;
     // Curva de força do jogador ao longo da carreira: começa mais forte
     // (pra Maiden não parecer impossível) e sobe mais devagar depois,
