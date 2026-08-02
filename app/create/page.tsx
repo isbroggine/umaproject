@@ -64,6 +64,13 @@ const eras = [
       "Tsurumaru Tsuyoshi",
     ],
   },
+  {
+    name: "BNW Generation",
+    years: "1992 – 1994",
+    status: "Disponível",
+    desc: "Biwa Hayahide, Narita Taishin e Winning Ticket — o trio que dividiu a Tríplice Coroa de 1993 entre si e protagonizou uma das rivalidades mais lembradas do turfe japonês.",
+    horses: ["Biwa Hayahide", "Narita Taishin", "Winning Ticket"],
+  },
 ];
 
 export default function CriarCavalo() {
@@ -280,7 +287,7 @@ export default function CriarCavalo() {
                 Rivais desta época
               </p>
               <p className="text-xs text-[var(--muted)] mb-4">
-                Muda automaticamente com a época escolhida — todas elas correm juntas com você.
+                Muda automaticamente com a época escolhida — todos eles correm juntos com você.
               </p>
               <div className="flex flex-wrap gap-2">
                 {era.horses.map((h) => (

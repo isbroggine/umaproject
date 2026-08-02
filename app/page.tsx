@@ -39,8 +39,8 @@ const sexes: { label: string; value: "Cavalo" | "Égua" }[] = [
 ];
 
 // Cavalos reais que marcaram época no turfe japonês — usados como
-// referência de rivalidade e ambientação. 2 da era TTG e 2 da Golden
-// Generation, cobrindo as 4 modalidades de corrida.
+// referência de rivalidade e ambientação. 2 da era TTG, 2 da Golden
+// Generation e 1 da BNW Generation, cobrindo as 4 modalidades de corrida.
 const legends = [
   {
     name: "Special Week",
@@ -74,6 +74,14 @@ const legends = [
     achievement: "Horse of the Year e vencedor do Arima Kinen, 1977",
     color: "var(--green)",
   },
+  {
+    name: "Biwa Hayahide",
+    nickname: "O Imperador dos 3000 Metros",
+    era: "BNW Generation",
+    style: "Late-Surger",
+    achievement: "Vencedor do Kikuka Sho, 1993 e do Tenno Sho (Primavera), 1994",
+    color: "var(--blue)",
+  },
 ];
 
 const eras = [
@@ -83,6 +91,13 @@ const eras = [
     status: "Disponível",
     desc: "O trio que definiu os anos 70 do turfe japonês: Tosho Boy, Ten Point e Green Grass, cujas iniciais formam o termo até hoje usado para descrever essa rivalidade histórica.",
     horses: ["Tosho Boy", "Ten Point", "Green Grass"],
+  },
+  {
+    name: "BNW Generation",
+    years: "1992 – 1994",
+    status: "Disponível",
+    desc: "Biwa Hayahide, Narita Taishin e Winning Ticket — o trio que dividiu a Tríplice Coroa de 1993 entre si e protagonizou uma das rivalidades mais lembradas do turfe japonês.",
+    horses: ["Biwa Hayahide", "Narita Taishin", "Winning Ticket"],
   },
   {
     name: "Golden Generation",
