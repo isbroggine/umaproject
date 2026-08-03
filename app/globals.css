@@ -24,3 +24,226 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ============================================================
+   RACE FX — animações usadas na tela de corrida.
+   Tudo aqui é puramente visual / cosmético.
+   ============================================================ */
+
+@keyframes race-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes race-track-scroll {
+  from { background-position: 0 0; }
+  to { background-position: -200px 0; }
+}
+
+@keyframes race-speed-lines {
+  from { transform: translateX(0); opacity: 0.15; }
+  to { transform: translateX(-100vw); opacity: 0; }
+}
+
+@keyframes race-pulse-glow {
+  0%, 100% { box-shadow: 0 0 12px rgba(22,193,114,0.4), 0 0 24px rgba(22,193,114,0.2); }
+  50% { box-shadow: 0 0 24px rgba(22,193,114,0.9), 0 0 48px rgba(22,193,114,0.55); }
+}
+
+@keyframes race-pulse-gold {
+  0%, 100% { box-shadow: 0 0 12px rgba(255,197,66,0.4), 0 0 24px rgba(255,197,66,0.2); }
+  50% { box-shadow: 0 0 26px rgba(255,197,66,0.95), 0 0 52px rgba(255,197,66,0.6); }
+}
+
+@keyframes race-countdown-pop {
+  0% { transform: scale(0.3); opacity: 0; filter: blur(20px); }
+  30% { transform: scale(1.15); opacity: 1; filter: blur(0); }
+  70% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; filter: blur(8px); }
+}
+
+@keyframes race-go-flash {
+  0% { transform: scale(0.4); opacity: 0; }
+  20% { transform: scale(1.3); opacity: 1; }
+  80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes race-milestone-slide {
+  0% { transform: translateX(-100%) skewX(-15deg); opacity: 0; }
+  15%, 85% { transform: translateX(0) skewX(-15deg); opacity: 1; }
+  100% { transform: translateX(100%) skewX(-15deg); opacity: 0; }
+}
+
+@keyframes race-overtake-in {
+  0% { transform: translateX(120%); opacity: 0; }
+  15% { transform: translateX(-4%); opacity: 1; }
+  20% { transform: translateX(0); opacity: 1; }
+  80% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(-120%); opacity: 0; }
+}
+
+@keyframes race-position-flash {
+  0% { background-color: rgba(255, 255, 255, 0); }
+  20% { background-color: rgba(255, 197, 66, 0.35); }
+  100% { background-color: rgba(255, 255, 255, 0); }
+}
+
+@keyframes race-horse-bob {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-4deg); }
+  50% { transform: translate(-50%, -55%) rotate(4deg); }
+}
+
+@keyframes race-trail {
+  0% { opacity: 0.9; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(0.3); }
+}
+
+@keyframes race-confetti-fall {
+  0% { transform: translateY(-40px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0.6; }
+}
+
+@keyframes race-victory-burst {
+  0% { transform: scale(0); opacity: 1; }
+  100% { transform: scale(6); opacity: 0; }
+}
+
+@keyframes race-victory-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3px, 2px); }
+  40% { transform: translate(3px, -2px); }
+  60% { transform: translate(-2px, -1px); }
+  80% { transform: translate(2px, 1px); }
+}
+
+@keyframes race-roulette-flash {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  50% { filter: brightness(1.6) saturate(1.6); }
+}
+
+@keyframes race-finish-line {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes race-scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+.race-shimmer-bar {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 45%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.55) 55%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: race-shimmer 1.6s linear infinite;
+  mix-blend-mode: overlay;
+}
+
+.race-track-bg {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 0 40px,
+      transparent 40px 80px
+    ),
+    radial-gradient(ellipse at 50% 100%, rgba(22,193,114,0.08), transparent 60%);
+  background-size: 200px 100%, 100% 100%;
+  animation: race-track-scroll 1.4s linear infinite;
+}
+
+.race-speed-line {
+  position: absolute;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+  animation: race-speed-lines linear infinite;
+  pointer-events: none;
+}
+
+.race-lane-glow-player {
+  animation: race-pulse-glow 1.4s ease-in-out infinite;
+}
+
+.race-lane-glow-rival {
+  animation: race-pulse-gold 1.6s ease-in-out infinite;
+}
+
+.race-horse-runner {
+  animation: race-horse-bob 0.28s ease-in-out infinite;
+}
+
+.race-countdown-num {
+  animation: race-countdown-pop 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.race-countdown-go {
+  animation: race-go-flash 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.race-milestone {
+  animation: race-milestone-slide 2200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.race-overtake-toast {
+  animation: race-overtake-in 2600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.race-position-flash {
+  animation: race-position-flash 700ms ease-out;
+}
+
+.race-victory-shake {
+  animation: race-victory-shake 500ms ease-in-out 2;
+}
+
+.race-finish-line-blink {
+  animation: race-finish-line 0.6s ease-in-out infinite;
+}
+
+.race-confetti {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 14px;
+  animation: race-confetti-fall linear forwards;
+  pointer-events: none;
+}
+
+.race-victory-burst {
+  position: absolute;
+  border-radius: 9999px;
+  animation: race-victory-burst 900ms ease-out forwards;
+  pointer-events: none;
+}
+
+.race-roulette-flashing {
+  animation: race-roulette-flash 120ms linear infinite;
+}
+
+.race-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40px;
+  background: linear-gradient(to bottom, transparent, rgba(22,193,114,0.15), transparent);
+  animation: race-scanline 2.6s linear infinite;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Finishing line pattern (xadrez) */
+.race-finish-line-pattern {
+  background-image:
+    linear-gradient(45deg, #fff 25%, transparent 25%),
+    linear-gradient(-45deg, #fff 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #fff 75%),
+    linear-gradient(-45deg, transparent 75%, #fff 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
