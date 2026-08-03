@@ -80,33 +80,55 @@ function normalizeStyle(raw: string | undefined | null): StyleKey {
 }
 
 /** Keyframes de multiplicador de velocidade (t de 0 a 1) por estilo.
- * >1 = correndo acima do ritmo médio nesse trecho, <1 = guardando energia. */
+ * >1 = correndo acima do ritmo médio nesse trecho, <1 = guardando energia.
+ *
+ * Curvas modeladas a partir do turfe real:
+ *  - Nige (front): explode na largada pra tomar a ponta e "morre" na
+ *    reta final quando os fechadores chegam por cima.
+ *  - Senko (pace): cola atrás do líder, guarda um pouco, kick sustentado
+ *    a partir dos últimos 400m. É o estilo mais versátil.
+ *  - Sashi (late): meio de pelotão, começa a se mover na terceira curva
+ *    (t ≈ 0.7) e varre por fora — precisa de gente pra ultrapassar.
+ *  - Oikomi (end): observa lá atrás, solta o maior sprint de todos só
+ *    nos últimos 300m. Alto risco, alta recompensa em provas longas.
+ *
+ * O objetivo é gerar caos genuíno na reta final: mesmo a diferença
+ * grande de posição no meio da corrida pode ser desfeita nos últimos
+ * 10-15% do tempo, quando fechadores atropelam e pontas desabam. */
 const PACE_KEYFRAMES: Record<StyleKey, [number, number][]> = {
   front: [
-    [0, 1.4],
-    [0.3, 1.12],
-    [0.6, 0.92],
-    [1, 0.82],
+    [0, 1.60],
+    [0.20, 1.28],
+    [0.50, 1.05],
+    [0.75, 0.90],
+    [0.88, 0.72],
+    [0.95, 0.62],
+    [1, 0.55],
   ],
   pace: [
-    [0, 1.08],
-    [0.3, 1.07],
-    [0.6, 1.02],
-    [1, 1.05],
+    [0, 1.22],
+    [0.30, 1.14],
+    [0.55, 1.00],
+    [0.75, 1.02],
+    [0.88, 1.20],
+    [1, 1.12],
   ],
   late: [
-    [0, 0.76],
-    [0.35, 0.86],
-    [0.55, 1.28],
-    [0.8, 1.32],
-    [1, 1.02],
+    [0, 0.70],
+    [0.35, 0.80],
+    [0.55, 0.98],
+    [0.72, 1.35],
+    [0.88, 1.55],
+    [0.95, 1.40],
+    [1, 1.15],
   ],
   end: [
-    [0, 0.58],
-    [0.5, 0.66],
-    [0.65, 1.32],
-    [0.85, 1.7],
-    [1, 1.18],
+    [0, 0.50],
+    [0.50, 0.60],
+    [0.70, 0.95],
+    [0.85, 1.75],
+    [0.94, 1.95],
+    [1, 1.40],
   ],
 };
 
@@ -162,25 +184,40 @@ function extractMeters(place: string): number {
 }
 
 /** Bônus/penalidade de peso conforme o estilo interage com o hipódromo da
- * prova (quantos pontas tem, tamanho do hipódromo, distância da corrida). */
+ * prova (quantos pontas tem, tamanho do hipódromo, distância da corrida).
+ * Aplica a estratégia real do turfe: cada estilo tem seu terreno favorito
+ * e sofre em condições contrárias — o oikomi voa nos 3.000m do Kikuka mas
+ * apanha na Milha do Asahi Hai; o nige que corre sozinho na frente é
+ * quase imbatível em provas médias, mas some no Kikuka. */
 function styleWeightBonus(style: StyleKey, styleCounts: Record<StyleKey, number>, fieldSize: number, meters: number): number {
   switch (style) {
-    case "front":
-      // ponta se dá bem sem disputa de ponta; sofre se tiver mais pontas
-      // (bônus reduzido: antes um único ponta ficava quase imbatível em
-      // páreos pequenos, tipo a Maiden do Tsurumaru vs T.M. Tiger)
-      return styleCounts.front <= 1 ? 0.22 : -0.12 * (styleCounts.front - 1);
-    case "pace":
-      // estilo consistente, bônus estável
-      return 0.15;
-    case "late":
-      // hipódromos com mais concorrentes = mais gente pra ultrapassar no final
-      return 0.06 + Math.min(0.03 * fieldSize, 0.24);
-    case "end":
-      // fechador precisa de pista longa pra converter a arrancada
-      if (meters >= 2400) return 0.42;
-      if (meters <= 1800) return -0.22;
-      return 0.1;
+    case "front": {
+      // Sozinho na ponta = comando. Ponta disputada = morte.
+      const contested = styleCounts.front - 1;
+      const base = contested === 0 ? 0.32 : -0.16 * contested;
+      // Ponta segura em curtas/médias; sofre nos 3000m+ (Kikuka Sho, etc.)
+      const dist = meters <= 1800 ? 0.10 : meters >= 3000 ? -0.20 : 0;
+      return base + dist;
+    }
+    case "pace": {
+      // Estilo versátil — bônus estável, ligeiro extra nas clássicas.
+      return 0.22 + (meters >= 2200 && meters <= 2600 ? 0.06 : 0);
+    }
+    case "late": {
+      // Recompensado por congestionamento (mais gente pra passar) e por
+      // distâncias médio-longas (curva ampla pra varrer por fora).
+      const fieldBonus = Math.min(0.028 * fieldSize, 0.28);
+      const distBonus = meters >= 2000 && meters <= 3000 ? 0.10 : -0.06;
+      return 0.06 + fieldBonus + distBonus;
+    }
+    case "end": {
+      // O maior sprint do turfe, mas precisa de pista longa pra desabrochar.
+      if (meters >= 2800) return 0.50;
+      if (meters >= 2400) return 0.36;
+      if (meters >= 2000) return 0.16;
+      if (meters >= 1800) return -0.06;
+      return -0.32;
+    }
   }
 }
 
@@ -239,18 +276,23 @@ type EntrantAnim = {
 // Grass Wonder eram famosos pela arrancada final; Narita Taishin era
 // conhecido pelas atropeladas vindas de trás).
 const calendars: Race[][] = [
-  // TTG
+  // TTG (1976-1978)
   [
     {
+      // 1976 Satsuki Sho was held at Tokyo due to a stable workers' strike
       name: "Satsuki Sho",
       year: 1976,
-      place: "Nakayama · 2.000m",
+      place: "Tóquio · 2.000m",
       tag: "G1",
       field: [
         { name: "Tosho Boy", style: "front" },
-        { name: "Bold Symboli", style: "pace" },
         { name: "Ten Point", style: "late" },
-        { name: "Tokan Takeshiba", style: "late" },
+        { name: "Bold Symboli", style: "pace" },
+        { name: "Tokan Takeshiba", style: "pace" },
+        { name: "Koyochikara", style: "pace" },
+        { name: "Tanino Leo", style: "pace" },
+        { name: "Climb Kaiser", style: "front" },
+        { name: "Keishu Ford", style: "pace" },
       ],
       winner: "Tosho Boy",
     },
@@ -260,10 +302,27 @@ const calendars: Race[][] = [
       place: "Kyoto · 3.000m",
       tag: "G1",
       field: [
-        { name: "Tosho Boy", style: "front" },
-        { name: "Ten Point", style: "late" },
-        { name: "Tokan Takeshiba", style: "late" },
         { name: "Green Grass", style: "end" },
+        { name: "Ten Point", style: "late" },
+        { name: "Tosho Boy", style: "front" },
+        { name: "Koyochikara", style: "pace" },
+        { name: "Tanino Leo", style: "pace" },
+        { name: "Climb Kaiser", style: "front" },
+        { name: "Sundaimon", style: "pace" },
+        { name: "Fujino Taikai", style: "pace" },
+        { name: "Passing Ventura", style: "pace" },
+        { name: "Keishu Ford", style: "pace" },
+        { name: "Riba Foot", style: "pace" },
+        { name: "Hamano Cloud", style: "pace" },
+        { name: "Nippo King", style: "pace" },
+        { name: "Toukan Takeshiba", style: "pace" },
+        { name: "Bamboo Homare", style: "pace" },
+        { name: "Miyajima Rengo", style: "pace" },
+        { name: "Hokuto Boy", style: "pace" },
+        { name: "King Ranark", style: "pace" },
+        { name: "Fair Sport", style: "pace" },
+        { name: "Tanino Ruler", style: "pace" },
+        { name: "Center Good", style: "pace" },
       ],
       winner: "Green Grass",
     },
@@ -274,22 +333,42 @@ const calendars: Race[][] = [
       tag: "G1",
       field: [
         { name: "Tosho Boy", style: "front" },
-        { name: "Erimo George", style: "pace" },
         { name: "Ten Point", style: "late" },
-        { name: "Eye Full", style: "late" },
+        { name: "Aifull", style: "late" },
+        { name: "Yamabuki O", style: "pace" },
+        { name: "Teitaniya", style: "pace" },
+        { name: "Erimo George", style: "pace" },
+        { name: "Kikuno O", style: "pace" },
+        { name: "Fujino Persia", style: "pace" },
+        { name: "Harbor Young", style: "pace" },
+        { name: "Kokusai Prince", style: "pace" },
+        { name: "Taihou Hero", style: "pace" },
+        { name: "Hakuba Taro", style: "pace" },
+        { name: "Spirit Swaps", style: "pace" },
+        { name: "Great Seikan", style: "front" },
       ],
       winner: "Tosho Boy",
     },
     {
+      // Tosho Boy did not run in the 1977 Tenno Sho Spring
       name: "Tenno Sho (Primavera)",
       year: 1977,
       place: "Kyoto · 3.200m",
       tag: "G1",
       field: [
-        { name: "Crown Pilard", style: "pace" },
-        { name: "Erimo George", style: "pace" },
         { name: "Ten Point", style: "late" },
+        { name: "Crown Pilar", style: "pace" },
+        { name: "Hokuto Boy", style: "pace" },
         { name: "Green Grass", style: "end" },
+        { name: "Climb Kaiser", style: "front" },
+        { name: "Tofuku Sedan", style: "pace" },
+        { name: "Super Field", style: "pace" },
+        { name: "Ishino Arashi", style: "pace" },
+        { name: "Taiho Hero", style: "pace" },
+        { name: "Hoshi Barges", style: "pace" },
+        { name: "Kokusai Prince", style: "pace" },
+        { name: "Keishu Ford", style: "pace" },
+        { name: "Nara Zanzan", style: "pace" },
       ],
       winner: "Ten Point",
     },
@@ -302,6 +381,9 @@ const calendars: Race[][] = [
         { name: "Tosho Boy", style: "front" },
         { name: "Ten Point", style: "late" },
         { name: "Green Grass", style: "end" },
+        { name: "Aifull", style: "late" },
+        { name: "Hokuto Boy", style: "pace" },
+        { name: "Climb Kaiser", style: "front" },
       ],
       winner: "Tosho Boy",
     },
@@ -311,21 +393,40 @@ const calendars: Race[][] = [
       place: "Nakayama · 2.500m",
       tag: "G1",
       field: [
-        { name: "Tosho Boy", style: "front" },
         { name: "Ten Point", style: "late" },
+        { name: "Tosho Boy", style: "front" },
         { name: "Green Grass", style: "end" },
+        { name: "Presto Uko", style: "pace" },
+        { name: "Tofuku Sedan", style: "pace" },
+        { name: "Shin Storm", style: "pace" },
+        { name: "Spirit Swaps", style: "pace" },
+        { name: "Meguro Mogami", style: "pace" },
       ],
       winner: "Ten Point",
     },
     {
+      // Ten Point injured Jan 22, 1978 and never ran again
       name: "Tenno Sho (Primavera)",
       year: 1978,
       place: "Kyoto · 3.200m",
       tag: "G1",
       field: [
+        { name: "Green Grass", style: "end" },
         { name: "Tofuku Sedan", style: "pace" },
         { name: "Kashuu Chikara", style: "pace" },
-        { name: "Green Grass", style: "end" },
+        { name: "Zinc Eight", style: "pace" },
+        { name: "Kamino Kachidoki", style: "pace" },
+        { name: "Hashikotobuki", style: "pace" },
+        { name: "King Ranark", style: "pace" },
+        { name: "Victoria Shichii", style: "pace" },
+        { name: "Long Ichii", style: "pace" },
+        { name: "Marble Pentus", style: "pace" },
+        { name: "Hakkou O", style: "pace" },
+        { name: "Toucan Takeshiba", style: "pace" },
+        { name: "Hishino Plume", style: "pace" },
+        { name: "Three Culvert", style: "pace" },
+        { name: "Bell", style: "pace" },
+        { name: "Presto Uko", style: "pace" },
       ],
       winner: "Green Grass",
     },
@@ -352,7 +453,16 @@ const calendars: Race[][] = [
         { name: "Special Week", style: "late" },
         { name: "Seiun Sky", style: "front" },
         { name: "King Halo", style: "pace" },
+        { name: "Snow Bomber", style: "pace" },
         { name: "Divine Light", style: "end" },
+        { name: "Fuji Lucky Boy", style: "pace" },
+        { name: "My Hometown", style: "pace" },
+        { name: "Tosho Connan", style: "front" },
+        { name: "Loulan Timely", style: "late" },
+        { name: "Key Gold", style: "pace" },
+        { name: "Dancing Cheers", style: "late" },
+        { name: "Biwa Takehide", style: "pace" },
+        { name: "Hagino Yume Dream", style: "pace" },
       ],
       winner: "Special Week",
     },
@@ -364,8 +474,22 @@ const calendars: Race[][] = [
       field: [
         { name: "Seiun Sky", style: "front" },
         { name: "King Halo", style: "pace" },
-        { name: "Emocion", style: "pace" },
         { name: "Special Week", style: "late" },
+        { name: "Emocion", style: "pace" },
+        { name: "Divine Light", style: "end" },
+        { name: "Bold Emperor", style: "end" },
+        { name: "Courir Cyclone", style: "pace" },
+        { name: "Tayasu Again", style: "pace" },
+        { name: "Winning Luck", style: "pace" },
+        { name: "Sac Bizen", style: "pace" },
+        { name: "Fuji Lucky Boy", style: "pace" },
+        { name: "My Hometown", style: "pace" },
+        { name: "Build up River", style: "pace" },
+        { name: "Shine Point", style: "late" },
+        { name: "Space Traveler", style: "late" },
+        { name: "Koei Tenkaichi", style: "front" },
+        { name: "Tokai Punch", style: "front" },
+        { name: "K.S.Good One", style: "pace" },
       ],
       winner: "Seiun Sky",
     },
@@ -376,9 +500,23 @@ const calendars: Race[][] = [
       tag: "G1",
       field: [
         { name: "Special Week", style: "late" },
-        { name: "Seiun Sky", style: "front" },
-        { name: "King Halo", style: "pace" },
         { name: "Bold Emperor", style: "end" },
+        { name: "Daiwa Superior", style: "late" },
+        { name: "Seiun Sky", style: "front" },
+        { name: "Mitsuru Ryuho", style: "pace" },
+        { name: "Mejiro Lambert", style: "pace" },
+        { name: "Divine Light", style: "end" },
+        { name: "Tayasu Again", style: "pace" },
+        { name: "Emocion", style: "pace" },
+        { name: "Erimo Soldier", style: "pace" },
+        { name: "Taiki Bridle", style: "late" },
+        { name: "Shine Point", style: "late" },
+        { name: "Center Fresh", style: "pace" },
+        { name: "King Halo", style: "pace" },
+        { name: "Courir Cyclone", style: "pace" },
+        { name: "Espacio", style: "pace" },
+        { name: "Miyashiro Bourbon", style: "pace" },
+        { name: "Build up River", style: "pace" },
       ],
       winner: "Special Week",
     },
@@ -389,9 +527,22 @@ const calendars: Race[][] = [
       tag: "G1",
       field: [
         { name: "Seiun Sky", style: "front" },
-        { name: "King Halo", style: "pace" },
-        { name: "Emocion", style: "pace" },
         { name: "Special Week", style: "late" },
+        { name: "Emocion", style: "pace" },
+        { name: "Mejiro Lambert", style: "pace" },
+        { name: "King Halo", style: "pace" },
+        { name: "Daiwa Superior", style: "late" },
+        { name: "Bold Emperor", style: "end" },
+        { name: "Kanetoshi Governor", style: "pace" },
+        { name: "Leo Ryuho", style: "pace" },
+        { name: "Green Presence", style: "pace" },
+        { name: "Symboli Crown", style: "front" },
+        { name: "Mitsuru Ryuho", style: "pace" },
+        { name: "Tayasu Meadow", style: "late" },
+        { name: "Sun Place", style: "pace" },
+        { name: "Shinko Singular", style: "pace" },
+        { name: "Teioja", style: "pace" },
+        { name: "Epsom Dandy", style: "late" },
       ],
       winner: "Seiun Sky",
     },
@@ -405,7 +556,17 @@ const calendars: Race[][] = [
         { name: "Air Groove", style: "pace" },
         { name: "Special Week", style: "late" },
         { name: "Chief Bearhart", style: "end" },
-        { name: "Stay Gold", style: "end" }
+        { name: "Maxzene", style: "pace" },
+        { name: "Yusei Top Run", style: "pace" },
+        { name: "Faithful Son", style: "pace" },
+        { name: "Silk Justice", style: "pace" },
+        { name: "Going Suzuka", style: "front" },
+        { name: "Stay Gold", style: "end" },
+        { name: "Caitano", style: "pace" },
+        { name: "Ungaro", style: "pace" },
+        { name: "Tokio Excellent", style: "pace" },
+        { name: "Silent Hunter", style: "pace" },
+        { name: "Luso", style: "pace" },
       ],
       winner: "El Condor Pasa",
     },
@@ -415,10 +576,18 @@ const calendars: Race[][] = [
       place: "Kyoto · 3.200m",
       tag: "G1",
       field: [
-        { name: "Seiun Sky", style: "front" },
-        { name: "Mejiro Bright", style: "pace" },
         { name: "Special Week", style: "late" },
+        { name: "Mejiro Bright", style: "pace" },
+        { name: "Seiun Sky", style: "front" },
+        { name: "Silk Justice", style: "pace" },
+        { name: "Stay Gold", style: "end" },
+        { name: "Rosen Kavalier", style: "pace" },
         { name: "Matikanefukukitaru", style: "late" },
+        { name: "Mejiro Lambert", style: "pace" },
+        { name: "Apotheose", style: "pace" },
+        { name: "Sunday Sarah", style: "pace" },
+        { name: "Yusei Top Run", style: "pace" },
+        { name: "Tamamo Inazuma", style: "pace" },
       ],
       winner: "Special Week",
     },
@@ -431,7 +600,15 @@ const calendars: Race[][] = [
         { name: "Grass Wonder", style: "late" },
         { name: "Special Week", style: "late" },
         { name: "Stay Gold", style: "end" },
+        { name: "Rosen Kavalier", style: "pace" },
+        { name: "Matikanefukukitaru", style: "late" },
+        { name: "Osumi Bright", style: "pace" },
+        { name: "Suehiro Commander", style: "front" },
         { name: "King Halo", style: "pace" },
+        { name: "Nishino Daio", style: "pace" },
+        { name: "Hikoki Gumo", style: "pace" },
+        { name: "Inter Flag", style: "pace" },
+        { name: "Star Reception", style: "pace" },
       ],
       winner: "Grass Wonder",
     },
@@ -441,15 +618,25 @@ const calendars: Race[][] = [
       place: "Tóquio · 2.400m",
       tag: "G1",
       field: [
-        { name: "Montjeu", style: "pace" },
-        { name: "Tiger Hill", style: "pace" },
-        { name: "Indigenous", style: "pace" },
         { name: "Special Week", style: "late" },
+        { name: "Indigenous", style: "pace" },
+        { name: "High-Rise", style: "pace" },
+        { name: "Montjeu", style: "late" },
+        { name: "Rascal Suzuka", style: "front" },
+        { name: "Stay Gold", style: "end" },
+        { name: "Suehiro Commander", style: "front" },
+        { name: "Borgia", style: "pace" },
+        { name: "Fruits of Love", style: "pace" },
+        { name: "Tiger Hill", style: "pace" },
+        { name: "Embrasser Moi", style: "pace" },
+        { name: "Umeno Fiber", style: "pace" },
+        { name: "Osumi Bright", style: "pace" },
+        { name: "Stinger", style: "late" },
       ],
       winner: "Special Week",
     },
   ],
-  // BNW Generation
+  // BNW Generation (1992-1994)
   [
     {
       name: "Asahi Hai Sansai Stakes",
@@ -457,8 +644,18 @@ const calendars: Race[][] = [
       place: "Nakayama · 1.600m",
       tag: "G1",
       field: [
-        { name: "Biwa Hayahide", style: "late" },
         { name: "L-Way Win", style: "front" },
+        { name: "Biwa Hayahide", style: "late" },
+        { name: "Hokuto Fill", style: "pace" },
+        { name: "Inter My Way", style: "pace" },
+        { name: "Nihon Pillow Score", style: "pace" },
+        { name: "Amber Lion", style: "pace" },
+        { name: "Kane Asaji", style: "pace" },
+        { name: "T.M. Hurricane", style: "front" },
+        { name: "Surely Win", style: "pace" },
+        { name: "Red Sun Green", style: "pace" },
+        { name: "Meiner Rockabilly", style: "pace" },
+        { name: "Field Jaguar", style: "pace" },
       ],
       winner: "L-Way Win",
     },
@@ -469,8 +666,16 @@ const calendars: Race[][] = [
       tag: "G2",
       field: [
         { name: "Winning Ticket", style: "pace" },
-        { name: "Biwa Hayahide", style: "late" },
         { name: "Narita Taishin", style: "end" },
+        { name: "Stage Champ", style: "pace" },
+        { name: "Tsuji Utopian", style: "pace" },
+        { name: "Sanei Kid", style: "pace" },
+        { name: "Amber Lion", style: "pace" },
+        { name: "Sakura Point O", style: "pace" },
+        { name: "Inter My Way", style: "pace" },
+        { name: "Mejiro Chagall", style: "pace" },
+        { name: "Dojima Muteki", style: "front" },
+        { name: "Bingo Able", style: "pace" },
       ],
       winner: "Winning Ticket",
     },
@@ -482,7 +687,22 @@ const calendars: Race[][] = [
       field: [
         { name: "Narita Taishin", style: "end" },
         { name: "Biwa Hayahide", style: "late" },
+        { name: "Cyclennon Sheriff", style: "pace" },
         { name: "Winning Ticket", style: "pace" },
+        { name: "Amber Lion", style: "pace" },
+        { name: "Rugger Champion", style: "pace" },
+        { name: "Stage Champ", style: "pace" },
+        { name: "Galeon", style: "pace" },
+        { name: "My Shinzan", style: "pace" },
+        { name: "Tsuji Utopian", style: "pace" },
+        { name: "Cheers Endeavor", style: "pace" },
+        { name: "Sanei Kid", style: "pace" },
+        { name: "Meiner Remark", style: "pace" },
+        { name: "Multimax", style: "pace" },
+        { name: "Dojima Muteki", style: "front" },
+        { name: "Pegasus", style: "pace" },
+        { name: "Inter My Way", style: "pace" },
+        { name: "Osumi Point", style: "pace" },
       ],
       winner: "Narita Taishin",
     },
@@ -495,6 +715,21 @@ const calendars: Race[][] = [
         { name: "Winning Ticket", style: "pace" },
         { name: "Biwa Hayahide", style: "late" },
         { name: "Narita Taishin", style: "end" },
+        { name: "Galeon", style: "pace" },
+        { name: "My Shinzan", style: "pace" },
+        { name: "T.M. Hurricane", style: "front" },
+        { name: "Tsuji Utopian", style: "pace" },
+        { name: "Amber Lion", style: "pace" },
+        { name: "Stage Champ", style: "pace" },
+        { name: "Sanei Kid", style: "pace" },
+        { name: "Sakura Chitose O", style: "end" },
+        { name: "Osumi Point", style: "pace" },
+        { name: "Pegasus", style: "pace" },
+        { name: "Cyclennon Sheriff", style: "pace" },
+        { name: "Silk Moonlight", style: "pace" },
+        { name: "Rally Cap", style: "pace" },
+        { name: "Dojima Muteki", style: "front" },
+        { name: "Multimax", style: "pace" },
       ],
       winner: "Winning Ticket",
     },
@@ -505,8 +740,23 @@ const calendars: Race[][] = [
       tag: "G1",
       field: [
         { name: "Biwa Hayahide", style: "late" },
-        { name: "Narita Taishin", style: "end" },
+        { name: "Stage Champ", style: "pace" },
         { name: "Winning Ticket", style: "pace" },
+        { name: "King Pharaoh", style: "front" },
+        { name: "Tamamo Highway", style: "pace" },
+        { name: "Surely Win", style: "pace" },
+        { name: "Royce and Royce", style: "pace" },
+        { name: "Rugger Champion", style: "pace" },
+        { name: "Yuki Daio", style: "pace" },
+        { name: "Royal Fellow", style: "pace" },
+        { name: "Reward Plunder", style: "late" },
+        { name: "Maillot Jaune", style: "pace" },
+        { name: "Meiner Remark", style: "pace" },
+        { name: "Sun Bridge City", style: "pace" },
+        { name: "Tsuji Utopian", style: "pace" },
+        { name: "Top Lomond", style: "pace" },
+        { name: "Narita Taishin", style: "end" },
+        { name: "Nehai Caesar", style: "pace" },
       ],
       winner: "Biwa Hayahide",
     },
@@ -518,19 +768,38 @@ const calendars: Race[][] = [
       field: [
         { name: "Tokai Teio", style: "front" },
         { name: "Biwa Hayahide", style: "late" },
-        { name: "Narita Taishin", style: "end" },
+        { name: "Nice Nature", style: "end" },
+        { name: "Matikanetannhauser", style: "late" },
+        { name: "Legacy World", style: "pace" },
+        { name: "Mejiro Palmer", style: "end" },
+        { name: "Sekitei Ryu O", style: "pace" },
+        { name: "Rice Shower", style: "end" },
+        { name: "Vega", style: "pace" },
+        { name: "Wish Dream", style: "pace" },
         { name: "Winning Ticket", style: "pace" },
+        { name: "El Casa River", style: "pace" },
+        { name: "L-Way Win", style: "front" },
+        { name: "White Stone", style: "pace" },
       ],
       winner: "Tokai Teio",
     },
     {
       name: "Tenno Sho (Primavera)",
       year: 1994,
-      place: "Kyoto · 3.200m",
+      place: "Hanshin · 3.200m",
       tag: "G1",
       field: [
         { name: "Biwa Hayahide", style: "late" },
         { name: "Narita Taishin", style: "end" },
+        { name: "Monsieur Siecle", style: "pace" },
+        { name: "Nice Nature", style: "end" },
+        { name: "Matikanetannhauser", style: "late" },
+        { name: "Stage Champ", style: "pace" },
+        { name: "Roubles Act", style: "pace" },
+        { name: "Hokusetsu Ginga", style: "front" },
+        { name: "Sengoku Silver", style: "pace" },
+        { name: "Shigeno Rumbo", style: "pace" },
+        { name: "Under King", style: "pace" },
       ],
       winner: "Biwa Hayahide",
     },
@@ -541,18 +810,56 @@ const calendars: Race[][] = [
       tag: "G1",
       field: [
         { name: "Biwa Hayahide", style: "late" },
-        { name: "Narita Taishin", style: "end" },
-        { name: "Winning Ticket", style: "pace" },
+        { name: "Ayrton Symboli", style: "pace" },
+        { name: "Dancing Surpass", style: "pace" },
+        { name: "Nice Nature", style: "end" },
+        { name: "Nehai Caesar", style: "pace" },
+        { name: "Sakura Chitose O", style: "end" },
+        { name: "Arashi", style: "front" },
+        { name: "Stage Champ", style: "pace" },
+        { name: "Matikanetannhauser", style: "late" },
+        { name: "Inter My Way", style: "pace" },
+        { name: "Golden Hour", style: "pace" },
+        { name: "Iide Liner", style: "pace" },
+        { name: "Vega", style: "pace" },
+        { name: "Roubles Act", style: "pace" },
       ],
       winner: "Biwa Hayahide",
     },
   ],
 ];
 
-type Phase = "loading" | "intro" | "roulette" | "racing" | "result" | "career";
+type Phase = "loading" | "intro" | "roulette" | "countdown" | "racing" | "result" | "career";
 
-const RACE_DURATION_MS = 5200;
-const ROW_H = 64;
+type ConfettiPiece = {
+  id: number;
+  left: number;
+  delay: number;
+  duration: number;
+  color: string;
+  size: number;
+  rotate: number;
+};
+
+const RACE_DURATION_MS = 6600;
+
+// Altura máxima que a "pista" (Leaderboard) pode ocupar da viewport.
+// Cavalo por cavalo, o Leaderboard divide esse espaço igualmente entre
+// os concorrentes — assim uma corrida com 21 cavalos cabe na tela sem
+// scroll, e uma com 4 cavalos usa lanes bem generosas.
+const TRACK_MAX_VH = 0.6;
+const TRACK_MAX_PX = 620;
+const ROW_H_MAX = 68;
+const ROW_H_MIN = 26;
+
+const CONFETTI_COLORS = [
+  "#16C172",
+  "#FFC542",
+  "#FF4D5E",
+  "#3FA9F5",
+  "#F3F6FA",
+  "#B78CFF",
+];
 
 /** Amostragem ponderada sem reposição (Plackett-Luce) para decidir a
  * ordem de chegada de todos os concorrentes a partir de um "peso" de força. */
@@ -591,9 +898,19 @@ export default function Corridas() {
 
   const [history, setHistory] = useState<RaceResult[]>([]);
 
+  const [countdownNum, setCountdownNum] = useState<number | "GO" | null>(null);
+  const [confetti, setConfetti] = useState<ConfettiPiece[]>([]);
+  const [victoryBurst, setVictoryBurst] = useState(false);
+
+  // Altura da viewport para calcular quanto espaço a pista tem — recalculado
+  // no resize pra o layout responder a mudanças de tela (rotação, barra
+  // de URL do mobile aparecendo/sumindo, etc.)
+  const [viewportH, setViewportH] = useState(800);
+
   const spinTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
   const resultTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownTimeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // carrega o cavalo criado em /create
   useEffect(() => {
@@ -613,10 +930,12 @@ export default function Corridas() {
   }, []);
 
   useEffect(() => {
+    const countdowns = countdownTimeouts.current;
     return () => {
       if (spinTimeout.current) clearTimeout(spinTimeout.current);
       if (resultTimeout.current) clearTimeout(resultTimeout.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      for (const t of countdowns) clearTimeout(t);
     };
   }, []);
 
@@ -629,6 +948,13 @@ export default function Corridas() {
     return () => {
       document.documentElement.style.colorScheme = prev;
     };
+  }, []);
+
+  useEffect(() => {
+    const update = () => setViewportH(window.innerHeight);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
   }, []);
 
   if (!horse || phase === "loading") {
@@ -663,13 +989,15 @@ export default function Corridas() {
     const finalRival = isUpset ? others[Math.floor(Math.random() * others.length)].name : race.winner;
 
     let step = 0;
-    const totalSteps = 16;
+    const totalSteps = 24;
 
     function tick() {
       setRouletteName(field[step % field.length].name);
       step++;
       if (step < totalSteps) {
-        const delay = 55 + step * 16;
+        // acelera muito rápido no início e desacelera com efeito de "roleta parando"
+        const t = step / totalSteps;
+        const delay = 35 + Math.pow(t, 2.2) * 340;
         spinTimeout.current = setTimeout(tick, delay);
       } else {
         setRouletteName(finalRival);
@@ -685,15 +1013,41 @@ export default function Corridas() {
   function startRace() {
     if (!rival) return;
     if (!horse) return;
+    // 3-2-1-GO countdown antes de iniciar a corrida de verdade
+    setPhase("countdown");
+    setCountdownNum(3);
+    for (const t of countdownTimeouts.current) clearTimeout(t);
+    countdownTimeouts.current = [];
+    const seq: [number, number | "GO"][] = [
+      [750, 2],
+      [1500, 1],
+      [2250, "GO"],
+      [3050, "__START__" as unknown as "GO"],
+    ];
+    for (const [delay, val] of seq) {
+      const t = setTimeout(() => {
+        if ((val as unknown as string) === "__START__") {
+          setCountdownNum(null);
+          actuallyStartRace();
+        } else {
+          setCountdownNum(val);
+        }
+      }, delay);
+      countdownTimeouts.current.push(t);
+    }
+  }
+
+  function actuallyStartRace() {
+    if (!rival) return;
+    if (!horse) return;
     const rivalName = rival;
-    // Curva de força do jogador ao longo da carreira: começa mais forte
+    // Curva de força do jogador ao longo da carreira: começa competitivo
     // (pra Maiden não parecer impossível) e sobe mais devagar depois,
-    // deixando as provas G1 mais avançadas como o verdadeiro desafio.
-    // Base e teto foram levemente elevados pra deixar o jogo mais
-    // acessível sem virar um passeio: o jogador larga mais competitivo
-    // desde a primeira corrida, mas as provas finais de cada carreira
-    // ainda pedem um pouco de sorte.
-    const winChance = Math.min(0.42 + raceIndex * 0.045, 0.7);
+    // deixando as provas G1 tardias como o verdadeiro desafio.
+    // A curva foi elevada pra o jogador realmente ter chance de brigar
+    // até em hipódromos cheios (18-21 cavalos), sem virar passeio nas
+    // provas pequenas.
+    const winChance = Math.min(0.48 + raceIndex * 0.045, 0.75);
 
     const meters = extractMeters(race.place);
     const fieldSize = race.field.length + 1;
@@ -704,7 +1058,10 @@ export default function Corridas() {
     styleCounts[playerStyle]++;
     for (const f of race.field) styleCounts[f.style]++;
 
-    // monta o hipódromo completo: jogador + TODOS os concorrentes reais
+    // monta o hipódromo completo: jogador + TODOS os concorrentes reais.
+    // Pesos calibrados pra que jogador+rival somem ~35-45% de chance em
+    // hipódromos cheios (18-21 cavalos) e ~65-75% em corridas pequenas —
+    // suficiente pra o usuário sentir que dá pra vencer sem virar passeio.
     const participants = [
       {
         id: "__PLAYER__",
@@ -712,7 +1069,7 @@ export default function Corridas() {
         isPlayer: true,
         isRival: false,
         style: playerStyle,
-        weight: Math.max(0.2, 1.2 + winChance * 3.6 + styleWeightBonus(playerStyle, styleCounts, fieldSize, meters)),
+        weight: Math.max(0.2, 1.8 + winChance * 5.0 + styleWeightBonus(playerStyle, styleCounts, fieldSize, meters)),
       },
       ...race.field.map((f) => ({
         id: f.name,
@@ -722,11 +1079,10 @@ export default function Corridas() {
         style: f.style,
         weight: Math.max(
           0.2,
-          // o rival em destaque fica mais forte conforme a carreira avança
-          // (provas G1 tardias são o desafio de verdade), mas nas provas
-          // iniciais — como a Maiden — não esmaga o jogador nem os outros
-          // concorrentes do hipódromo real
-          (f.name === rivalName ? 1.4 + Math.min(raceIndex * 0.07, 0.5) : 0.72 + Math.random() * 0.4) +
+          // Rival em destaque cresce com a carreira (G1s tardios são o
+          // desafio). Outros concorrentes têm base mais baixa e menos
+          // variação pra concentrar a briga no player x rival x style-fit.
+          (f.name === rivalName ? 2.0 + Math.min(raceIndex * 0.09, 0.6) : 0.55 + Math.random() * 0.3) +
             styleWeightBonus(f.style, styleCounts, fieldSize, meters)
         ),
       })),
@@ -735,7 +1091,9 @@ export default function Corridas() {
     const ranked = plackettLuceOrder(participants).map((p, i) => ({ ...p, finalRank: i + 1 }));
 
     entrantsRef.current = ranked.map((p) => {
-      const jitter = (Math.random() - 0.5) * 0.22;
+      // Jitter maior = mais variação entre cavalos do mesmo estilo,
+      // o que gera mais crossings visuais durante a corrida.
+      const jitter = (Math.random() - 0.5) * 0.32;
       return {
         id: p.id,
         name: p.name,
@@ -743,13 +1101,19 @@ export default function Corridas() {
         isRival: p.isRival,
         style: p.style,
         finalRank: p.finalRank,
-        finalProgress: 1 - (p.finalRank - 1) * 0.02,
+        // Finais mais apertados: comprime a distância entre colocações
+        // pra as ultrapassagens acontecerem perto do wire, como nas
+        // corridas reais. Top 3 chegam dentro de ~2%, top 15 dentro de
+        // ~12%, último dentro de ~16% — vs. os 40% do sistema antigo.
+        finalProgress: 1 - Math.pow(Math.max(0, p.finalRank - 1), 0.9) * 0.010,
         curve: buildPaceCurve(p.style, jitter),
       };
     });
 
     setPhase("racing");
     setProgressMap({});
+    setConfetti([]);
+    setVictoryBurst(false);
 
     const start = performance.now();
     const runTick = (now: number) => {
@@ -771,6 +1135,22 @@ export default function Corridas() {
           .sort((a, b) => a.finalRank - b.finalRank)
           .map((p) => ({ name: p.name, position: p.finalRank, isPlayer: p.isPlayer, style: p.style }));
 
+        // Se o jogador venceu, dispara a chuva de confetes e o burst dourado
+        if (playerEntry.finalRank === 1) {
+          const pieces: ConfettiPiece[] = Array.from({ length: 80 }, (_, i) => ({
+            id: i,
+            left: Math.random() * 100,
+            delay: Math.random() * 600,
+            duration: 2400 + Math.random() * 1800,
+            color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+            size: 6 + Math.random() * 8,
+            rotate: Math.random() * 360,
+          }));
+          setConfetti(pieces);
+          setVictoryBurst(true);
+          setTimeout(() => setVictoryBurst(false), 950);
+        }
+
         resultTimeout.current = setTimeout(() => {
           setHistory((h) => [
             ...h,
@@ -785,7 +1165,7 @@ export default function Corridas() {
             },
           ]);
           setPhase("result");
-        }, 500);
+        }, 700);
       }
     };
     rafRef.current = requestAnimationFrame(runTick);
@@ -800,6 +1180,9 @@ export default function Corridas() {
     setRouletteSettled(false);
     setRival(null);
     setProgressMap({});
+    setConfetti([]);
+    setVictoryBurst(false);
+    setCountdownNum(null);
     entrantsRef.current = [];
     setPhase("intro");
   }
@@ -822,19 +1205,24 @@ export default function Corridas() {
     rivalCounts.set(h.rival, (rivalCounts.get(h.rival) ?? 0) + 1);
   }
 
-  const headToHead = new Map<string, { faced: number; wins: number }>();
+  const headToHead = new Map<string, { faced: number; wins: number; draws: number }>();
 
   for (const h of history) {
-    const cur = headToHead.get(h.rival) ?? { faced: 0, wins: 0 };
+    const cur = headToHead.get(h.rival) ?? { faced: 0, wins: 0, draws: 0 };
 
     cur.faced += 1;
 
-    // Vitória no confronto direto = terminar na frente do rival
     const rivalStanding = h.standings.find((s) => s.name === h.rival);
+    const playerWon = h.position === 1;
+    const rivalWon = rivalStanding?.position === 1;
 
-    if (rivalStanding && h.position < rivalStanding.position) {
+    if (playerWon) {
       cur.wins += 1;
+    } else if (!rivalWon) {
+      // nenhum dos dois venceu a corrida — empate no confronto direto
+      cur.draws += 1;
     }
+    // rivalWon && !playerWon → derrota (não precisa contar, é faced - wins - draws)
 
     headToHead.set(h.rival, cur);
   }
@@ -899,54 +1287,316 @@ export default function Corridas() {
   }
 
   function Leaderboard() {
+    const isRacing = phase === "racing";
+    const meters = extractMeters(race.place);
+    const count = liveOrder.length || 1;
+
+    // Row height se ajusta ao tamanho do hipódromo pra que tudo caiba na
+    // viewport sem scroll. Corridas pequenas (4-6 cavalos) ficam com
+    // lanes bem generosas; corridas cheias (18-21 cavalos) usam lanes
+    // finas e um layout de linha única.
+    const trackBudget = Math.min(TRACK_MAX_PX, viewportH * TRACK_MAX_VH);
+    const rowH = Math.max(
+      ROW_H_MIN,
+      Math.min(ROW_H_MAX, Math.floor(trackBudget / count))
+    );
+    const compact = rowH < 46;
+    const ultraCompact = rowH < 34;
+
     return (
-      <div className="relative" style={{ height: liveOrder.length * ROW_H }}>
+      <div
+        className="relative overflow-hidden rounded-lg"
+        style={{ height: count * rowH + 4 }}
+      >
+        {/* fundo animado de pista */}
+        {isRacing && (
+          <>
+            <div className="absolute inset-0 race-track-bg opacity-70 pointer-events-none" />
+            <div className="race-scanline" style={{ top: "10%" }} />
+          </>
+        )}
+
+        {/* linha de chegada — visível SEMPRE, mas pulsa durante a corrida */}
+        <div
+          className={`absolute top-0 bottom-0 pointer-events-none ${
+            isRacing ? "race-finish-line-blink" : ""
+          }`}
+          style={{ right: 6, width: 8 }}
+        >
+          <div className="w-full h-full race-finish-line-pattern opacity-70" />
+        </div>
+
         {liveOrder.map((e, idx) => {
           const progress = progressMap[e.id] ?? 0;
-          return (
-            <div
-              key={e.id}
-              className={`absolute left-0 right-0 rounded-lg border px-3 sm:px-4 py-2 sm:py-2.5 transition-[top] duration-300 ease-out ${
-                e.isPlayer
-                  ? "border-[var(--green)]/60 bg-[var(--green)]/10"
-                  : e.isRival
-                  ? "border-[var(--gold)]/50 bg-[var(--gold)]/5"
-                  : "border-white/10 bg-black/10"
-              }`}
-              style={{ top: `${idx * ROW_H}px`, height: ROW_H - 8 }}
-            >
-              <div className="flex items-center gap-2 text-xs sm:text-sm mb-1.5 min-w-0">
-                <span className="font-mono text-[10px] sm:text-xs text-[var(--muted)] w-5 sm:w-6 shrink-0">
-                  {idx + 1}º
+          const pct = Math.max(4, progress * 100);
+          const rowColor = e.isPlayer
+            ? "border-[var(--green)]/60 bg-[var(--green)]/10"
+            : e.isRival
+            ? "border-[var(--gold)]/50 bg-[var(--gold)]/[0.06]"
+            : "border-white/10 bg-black/20";
+          const barGradient = e.isPlayer
+            ? "linear-gradient(90deg, #0e8a52, #16C172 55%, #7BFFC2)"
+            : e.isRival
+            ? "linear-gradient(90deg, #8a6300, #FFC542 55%, #FFE9A0)"
+            : "linear-gradient(90deg, rgba(255,255,255,0.25), rgba(255,255,255,0.55))";
+          const glowClass = e.isPlayer
+            ? "race-lane-glow-player"
+            : e.isRival
+            ? "race-lane-glow-rival"
+            : "";
+          const nameColor = e.isPlayer
+            ? "text-[var(--green)]"
+            : e.isRival
+            ? "text-[var(--gold)]"
+            : "text-[var(--text)]";
+          const emoji = e.isPlayer ? "🏇" : e.isRival ? "🐎" : "🐴";
+          const posClass =
+            idx === 0
+              ? "border-[var(--gold)]/70 text-[var(--gold)]"
+              : idx === 1
+              ? "border-white/40"
+              : "border-white/15 text-[var(--muted)]";
+
+          if (compact) {
+            // Lane compacta de linha única: [pos] [nome] [barra + runner]
+            // Ideal pra corridas com 12+ cavalos, cabe tudo na tela.
+            const barH = ultraCompact ? 4 : 6;
+            const emojiSize = ultraCompact ? "text-sm" : "text-base";
+            const nameSize = ultraCompact ? "text-[9px]" : "text-[10px] sm:text-[11px]";
+            const nameW = ultraCompact ? "w-16 sm:w-24" : "w-20 sm:w-28";
+            return (
+              <div
+                key={e.id}
+                className={`absolute left-0 right-0 rounded-md border px-2 flex items-center gap-2 transition-[top] duration-300 ease-out ${rowColor}`}
+                style={{ top: `${idx * rowH}px`, height: rowH - 3 }}
+              >
+                <span
+                  className={`inline-flex items-center justify-center rounded font-mono text-[9px] shrink-0 border w-5 h-4 ${posClass}`}
+                >
+                  {idx + 1}
                 </span>
                 <span
-                  className={`font-semibold uppercase truncate min-w-0 ${
-                    e.isPlayer
-                      ? "text-[var(--green)]"
-                      : e.isRival
-                      ? "text-[var(--gold)]"
-                      : "text-[var(--text)]"
-                  }`}
+                  className={`font-semibold uppercase truncate tracking-wide shrink-0 ${nameW} ${nameSize} ${nameColor}`}
                 >
                   {e.name}
                 </span>
-                {phase === "result" && e.isPlayer && (
-                  <span className="font-mono text-[9px] sm:text-[10px] text-[var(--muted)] shrink-0 ml-auto">
+                <div
+                  className="relative flex-1 rounded-full bg-black/40 border border-white/5 overflow-visible"
+                  style={{ height: barH }}
+                >
+                  <div
+                    className={`absolute inset-y-0 left-0 rounded-full overflow-hidden ${glowClass}`}
+                    style={{
+                      width: `${pct}%`,
+                      transition: "width 100ms linear",
+                      background: barGradient,
+                    }}
+                  >
+                    {isRacing && <div className="absolute inset-0 race-shimmer-bar" />}
+                  </div>
+                  <div
+                    className="absolute top-1/2"
+                    style={{
+                      left: `${pct}%`,
+                      transition: "left 100ms linear",
+                      transform: "translate(-50%, -50%)",
+                    }}
+                  >
+                    <div
+                      className={`${emojiSize} select-none leading-none ${
+                        isRacing ? "race-horse-runner" : ""
+                      }`}
+                      style={{
+                        filter: e.isPlayer
+                          ? "drop-shadow(0 0 5px rgba(22,193,114,0.9))"
+                          : e.isRival
+                          ? "drop-shadow(0 0 5px rgba(255,197,66,0.9))"
+                          : "drop-shadow(0 0 2px rgba(255,255,255,0.4))",
+                      }}
+                    >
+                      {emoji}
+                    </div>
+                  </div>
+                </div>
+                {!isRacing && phase === "result" && e.isPlayer && (
+                  <span className="font-mono text-[9px] text-[var(--green)] shrink-0">
                     VOCÊ
                   </span>
                 )}
               </div>
-              <div className="h-2.5 rounded-full bg-black/30 overflow-hidden ml-8">
+            );
+          }
+
+          // Lane completa (duas linhas): usada quando o hipódromo é pequeno
+          // o suficiente pra dar espaço vertical decente por concorrente.
+          return (
+            <div
+              key={e.id}
+              className={`absolute left-0 right-0 rounded-lg border px-3 sm:px-4 py-2 sm:py-2.5 transition-[top] duration-300 ease-out ${rowColor}`}
+              style={{ top: `${idx * rowH}px`, height: rowH - 6 }}
+            >
+              <div className="flex items-center gap-2 text-xs sm:text-sm mb-1.5 min-w-0">
+                <span
+                  className={`inline-flex items-center justify-center rounded-md font-mono text-[10px] sm:text-xs text-[var(--text)] w-6 h-5 shrink-0 border ${posClass}`}
+                >
+                  {idx + 1}º
+                </span>
+                <span
+                  className={`font-semibold uppercase truncate min-w-0 tracking-wide ${nameColor}`}
+                >
+                  {e.name}
+                </span>
+                {isRacing && (
+                  <span className="font-mono text-[9px] sm:text-[10px] text-[var(--muted)] shrink-0 ml-auto tabular-nums">
+                    {Math.round(progress * meters).toLocaleString("pt-BR")}m
+                  </span>
+                )}
+                {!isRacing && phase === "result" && e.isPlayer && (
+                  <span className="font-mono text-[9px] sm:text-[10px] text-[var(--green)] shrink-0 ml-auto">
+                    VOCÊ
+                  </span>
+                )}
+              </div>
+
+              {/* pista/lane com barra de progresso + emoji correndo na ponta */}
+              <div className="relative h-3.5 rounded-full bg-black/40 overflow-visible ml-8 border border-white/5">
+                {/* barra colorida */}
                 <div
-                  className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
-                    e.isPlayer ? "bg-[var(--green)]" : e.isRival ? "bg-[var(--gold)]" : "bg-white/30"
-                  }`}
-                  style={{ width: `${Math.max(4, progress * 100)}%` }}
-                />
+                  className={`absolute inset-y-0 left-0 rounded-full overflow-hidden ${glowClass}`}
+                  style={{
+                    width: `${pct}%`,
+                    transition: "width 100ms linear",
+                    background: barGradient,
+                  }}
+                >
+                  {isRacing && <div className="absolute inset-0 race-shimmer-bar" />}
+                </div>
+
+                {/* rastro / trail atrás do runner */}
+                {isRacing && progress > 0.02 && (
+                  <div
+                    className="absolute inset-y-0 pointer-events-none"
+                    style={{
+                      left: `${Math.max(0, pct - 12)}%`,
+                      width: "12%",
+                      background: `linear-gradient(90deg, transparent, ${
+                        e.isPlayer
+                          ? "rgba(123,255,194,0.55)"
+                          : e.isRival
+                          ? "rgba(255,233,160,0.55)"
+                          : "rgba(255,255,255,0.35)"
+                      })`,
+                      filter: "blur(3px)",
+                    }}
+                  />
+                )}
+
+                {/* runner (emoji do cavalo) */}
+                <div
+                  className="absolute top-1/2"
+                  style={{
+                    left: `${pct}%`,
+                    transition: "left 100ms linear",
+                    transform: "translate(-50%, -50%)",
+                  }}
+                >
+                  <div
+                    className={`text-lg sm:text-xl select-none ${
+                      isRacing ? "race-horse-runner" : ""
+                    }`}
+                    style={{
+                      filter: e.isPlayer
+                        ? "drop-shadow(0 0 6px rgba(22,193,114,0.9))"
+                        : e.isRival
+                        ? "drop-shadow(0 0 6px rgba(255,197,66,0.9))"
+                        : "drop-shadow(0 0 3px rgba(255,255,255,0.4))",
+                    }}
+                  >
+                    {emoji}
+                  </div>
+                </div>
               </div>
             </div>
           );
         })}
+      </div>
+    );
+  }
+
+  function CountdownOverlay() {
+    if (phase !== "countdown" || countdownNum == null) return null;
+    const isGo = countdownNum === "GO";
+    return (
+      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm">
+        <div className="relative">
+          <div
+            key={String(countdownNum)}
+            className={
+              isGo
+                ? "race-countdown-go font-display text-[9rem] sm:text-[13rem] leading-none tracking-wider text-[var(--green)]"
+                : "race-countdown-num font-display text-[10rem] sm:text-[15rem] leading-none tracking-wider text-[var(--text)]"
+            }
+            style={{
+              textShadow: isGo
+                ? "0 0 40px rgba(22,193,114,1), 0 0 80px rgba(22,193,114,0.7)"
+                : "0 0 30px rgba(255,197,66,0.9), 0 0 60px rgba(255,197,66,0.55)",
+              WebkitTextStroke: isGo ? "3px rgba(22,193,114,0.5)" : "2px rgba(255,197,66,0.6)",
+            }}
+          >
+            {countdownNum}
+          </div>
+          {isGo && (
+            <div
+              className="absolute inset-0 rounded-full race-victory-burst"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(22,193,114,0.55), transparent 60%)",
+                width: "40vmin",
+                height: "40vmin",
+                left: "50%",
+                top: "50%",
+                transform: "translate(-50%, -50%)",
+              }}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function ConfettiLayer() {
+    if (!confetti.length) return null;
+    return (
+      <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+        {confetti.map((p) => (
+          <span
+            key={p.id}
+            className="race-confetti"
+            style={{
+              left: `${p.left}%`,
+              width: p.size,
+              height: p.size * 1.4,
+              backgroundColor: p.color,
+              animationDuration: `${p.duration}ms`,
+              animationDelay: `${p.delay}ms`,
+              transform: `rotate(${p.rotate}deg)`,
+              boxShadow: `0 0 10px ${p.color}`,
+            }}
+          />
+        ))}
+        {victoryBurst && (
+          <div
+            className="race-victory-burst"
+            style={{
+              width: 80,
+              height: 80,
+              left: "calc(50% - 40px)",
+              top: "calc(45% - 40px)",
+              background:
+                "radial-gradient(circle, rgba(255,197,66,0.85), rgba(22,193,114,0.35) 40%, transparent 70%)",
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -968,6 +1618,10 @@ export default function Corridas() {
         } as React.CSSProperties
       }
     >
+      {/* OVERLAYS globais */}
+      <CountdownOverlay />
+      <ConfettiLayer />
+
       {/* NAV */}
       <header className="w-full border-b border-white/5">
         <nav className="mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6 py-3 sm:py-4">
@@ -1029,59 +1683,176 @@ export default function Corridas() {
 
               {/* ROLETA */}
               {phase === "roulette" && (
-                <div className="mt-8 rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-5 sm:p-8 text-center">
-                  <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4">
-                    Sorteando o rival em destaque
-                  </p>
+                <div className="mt-8 rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-5 sm:p-8 text-center relative overflow-hidden">
+                  {/* fundo pulsando radial */}
                   <div
-                    className={`mx-auto max-w-xs rounded-lg border px-4 py-6 font-display text-2xl tracking-wide uppercase transition-colors ${
+                    className="absolute inset-0 pointer-events-none opacity-60"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 50% 40%, rgba(255,197,66,0.18), transparent 55%)",
+                      animation: rouletteSettled
+                        ? "none"
+                        : "race-pulse-gold 1.2s ease-in-out infinite",
+                    }}
+                  />
+
+                  <p className="relative text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4 flex items-center justify-center gap-2">
+                    {!rouletteSettled && (
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--gold)] opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--gold)]" />
+                      </span>
+                    )}
+                    {rouletteSettled ? "Rival em destaque revelado" : "Sorteando o rival em destaque"}
+                  </p>
+
+                  <div
+                    className={`relative mx-auto max-w-md rounded-lg border-2 px-4 py-8 font-display tracking-wider uppercase transition-all duration-300 ${
+                      rouletteName.length > 16
+                        ? "text-lg sm:text-xl md:text-2xl"
+                        : rouletteName.length > 11
+                        ? "text-xl sm:text-2xl md:text-3xl"
+                        : "text-2xl sm:text-3xl md:text-4xl"
+                    } ${
                       rouletteSettled
-                        ? "border-[var(--gold)] bg-[var(--gold)]/10 text-[var(--gold)]"
-                        : "border-white/10 text-[var(--text)]"
+                        ? "border-[var(--gold)] bg-gradient-to-br from-[var(--gold)]/25 via-[var(--gold)]/10 to-transparent text-[var(--gold)] scale-105"
+                        : "border-white/15 bg-black/30 text-[var(--text)] race-roulette-flashing"
                     }`}
+                    style={{
+                      textShadow: rouletteSettled
+                        ? "0 0 24px rgba(255,197,66,0.95), 0 0 48px rgba(255,197,66,0.55)"
+                        : "0 0 12px rgba(255,255,255,0.4)",
+                      boxShadow: rouletteSettled
+                        ? "0 0 40px rgba(255,197,66,0.5), inset 0 0 30px rgba(255,197,66,0.15)"
+                        : "0 0 20px rgba(255,255,255,0.08)",
+                    }}
                   >
-                    {rouletteName}
+                    {rouletteSettled && (
+                      <div className="absolute -inset-px rounded-lg pointer-events-none">
+                        <div className="absolute inset-0 rounded-lg border border-[var(--gold)]/60 animate-pulse" />
+                      </div>
+                    )}
+                    <span className="relative">{rouletteName || "..."}</span>
                   </div>
 
                   {rouletteSettled && (
-                    <>
-                      <p className="mt-4 text-sm text-[var(--muted)]">
+                    <div className="relative">
+                      <p className="mt-5 text-sm text-[var(--muted)]">
                         Seu rival em destaque nesta corrida é{" "}
-                        <span className="text-[var(--gold)] font-semibold uppercase">{rival}</span>. Os
+                        <span className="text-[var(--gold)] font-bold uppercase">{rival}</span>. Os
                         demais concorrentes do hipódromo real também vão correr.
                       </p>
                       <button
                         type="button"
                         onClick={startRace}
-                        className="mt-6 rounded bg-[var(--green)] text-[var(--bg)] px-6 py-3 font-display text-lg tracking-wide uppercase cursor-pointer shadow-[0_0_24px_rgba(22,193,114,0.4)] hover:brightness-110 transition"
+                        className="mt-6 rounded bg-[var(--green)] text-[var(--bg)] px-8 py-3.5 font-display text-lg tracking-wider uppercase cursor-pointer shadow-[0_0_32px_rgba(22,193,114,0.55)] hover:brightness-110 hover:scale-105 transition-all"
                       >
-                        ▶ Correr!
+                        ▶ CORRER!
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               )}
 
               {/* CORRIDA / RESULTADO */}
-              {(phase === "racing" || phase === "result") && (
-                <div className="mt-8 rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 sm:p-8">
+              {(phase === "countdown" || phase === "racing" || phase === "result") && (
+                <div
+                  className={`mt-8 rounded-xl border p-5 sm:p-8 relative overflow-hidden ${
+                    phase === "result" && playerLiveRank === 1
+                      ? "border-[var(--gold)]/60 bg-gradient-to-br from-[var(--bg-alt)] via-[#1a1608] to-[var(--bg-alt)]"
+                      : "border-white/10 bg-[var(--bg-alt)]"
+                  }`}
+                >
+                  {/* HUD do topo durante a corrida */}
+                  {phase === "racing" && (
+                    <div className="flex items-center justify-between mb-4 gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="relative flex h-2.5 w-2.5">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--crimson)] opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--crimson)]" />
+                        </span>
+                        <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--crimson)]">
+                          AO VIVO
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-end">
+                        <span
+                          className={`font-display text-2xl sm:text-3xl tracking-wider ${
+                            playerLiveRank === 1
+                              ? "text-[var(--gold)]"
+                              : playerLiveRank <= 3
+                              ? "text-[var(--green)]"
+                              : "text-[var(--text)]"
+                          }`}
+                          style={{
+                            textShadow:
+                              playerLiveRank === 1
+                                ? "0 0 20px rgba(255,197,66,0.7)"
+                                : "0 0 12px rgba(22,193,114,0.5)",
+                          }}
+                        >
+                          {playerLiveRank}º
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   <Leaderboard />
 
                   {phase === "result" && (
-                    <div className="mt-8 border-t border-white/10 pt-6">
-                      <p className="font-display text-2xl tracking-wide uppercase">
-                        {playerLiveRank === 1 ? (
-                          <span className="text-[var(--green)]">Vitória de {horse.name}! 🏆</span>
-                        ) : (
-                          <span className="text-[var(--text)]">
+                    <div className="mt-8 border-t border-white/10 pt-6 relative">
+                      {playerLiveRank === 1 ? (
+                        <>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
+                            VITÓRIA HISTÓRICA
+                          </p>
+                          <p
+                            className="font-display text-3xl sm:text-5xl tracking-wide uppercase mt-1 bg-gradient-to-r from-[var(--gold)] via-[#FFE9A0] to-[var(--gold)] bg-clip-text text-transparent"
+                            style={{ filter: "drop-shadow(0 0 24px rgba(255,197,66,0.55))" }}
+                          >
+                            {horse.name} 🏆
+                          </p>
+                          <p className="mt-2 text-[var(--muted)]">
+                            Cruzou a linha em primeiro no{" "}
+                            <span className="text-[var(--gold)]">{race.name}</span>.
+                          </p>
+                        </>
+                      ) : playerLiveRank === 2 ? (
+                        <>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--text)]">
+                            QUASE LÁ
+                          </p>
+                          <p className="font-display text-2xl sm:text-4xl tracking-wide uppercase mt-1 text-[var(--text)]">
+                            2º lugar 🥈 — {horse.name}
+                          </p>
+                        </>
+                      ) : playerLiveRank === 3 ? (
+                        <>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--text)]">
+                            PÓDIO
+                          </p>
+                          <p className="font-display text-2xl sm:text-4xl tracking-wide uppercase mt-1 text-[var(--text)]">
+                            3º lugar 🥉 — {horse.name}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--muted)]">
+                            FIM DE CORRIDA
+                          </p>
+                          <p className="font-display text-2xl sm:text-4xl tracking-wide uppercase mt-1 text-[var(--text)]">
                             {horse.name} termina em {playerLiveRank}º lugar
-                          </span>
-                        )}
-                      </p>
+                          </p>
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={nextRace}
-                        className="mt-6 rounded bg-[var(--green)] text-[var(--bg)] px-6 py-3 font-display text-lg tracking-wide uppercase cursor-pointer shadow-[0_0_24px_rgba(22,193,114,0.4)] hover:brightness-110 transition"
+                        className={`mt-6 rounded px-6 py-3 font-display text-lg tracking-wide uppercase cursor-pointer transition ${
+                          playerLiveRank === 1
+                            ? "bg-[var(--gold)] text-[var(--bg)] shadow-[0_0_28px_rgba(255,197,66,0.55)] hover:brightness-110"
+                            : "bg-[var(--green)] text-[var(--bg)] shadow-[0_0_24px_rgba(22,193,114,0.4)] hover:brightness-110"
+                        }`}
                       >
                         {isLastRace ? "▶ Ver estatísticas da carreira" : "▶ Próxima corrida"}
                       </button>
@@ -1174,7 +1945,7 @@ export default function Corridas() {
                           )}
                         </div>
                         <span className="font-mono text-[var(--muted)] shrink-0">
-                          {rec.wins}V - {rec.faced - rec.wins}D ({rec.faced} corrida{rec.faced > 1 ? "s" : ""})
+                          {rec.wins}V - {rec.draws}E - {rec.faced - rec.wins - rec.draws}D ({rec.faced} corrida{rec.faced > 1 ? "s" : ""})
                         </span>
                       </div>
                     );
