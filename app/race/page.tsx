@@ -901,6 +901,7 @@ export default function Corridas() {
   const [countdownNum, setCountdownNum] = useState<number | "GO" | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[]>([]);
   const [victoryBurst, setVictoryBurst] = useState(false);
+  const [careerPhotoUrl, setCareerPhotoUrl] = useState<string | null>(null);
 
   // Altura da viewport para calcular quanto espaço a pista tem — recalculado
   // no resize pra o layout responder a mudanças de tela (rotação, barra
@@ -956,6 +957,12 @@ export default function Corridas() {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
+
+  useEffect(() => {
+    if (phase !== "career" || !horse) return;
+    generateCareerCanvas().then((url) => setCareerPhotoUrl(url));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   if (!horse || phase === "loading") {
     return (
@@ -1192,6 +1199,338 @@ export default function Corridas() {
     router.push("/create");
   }
 
+  function devSkipToCareer() {
+    if (!horse) return;
+    const pStyle = normalizeStyle(horse.style);
+    // posições pré-definidas pra gerar uma carreira interessante (algumas vitórias, alguns sustos)
+    const positions = [2, 1, 3, 1, 1, 4, 2, 1, 5];
+    const mockHistory: RaceResult[] = calendar.map((r, i) => {
+      const position = positions[i % positions.length];
+      const allNames = [horse.name, ...r.field.map((f) => f.name)];
+      // ordena os não-jogadores aleatoriamente e insere o jogador na posição correta
+      const others = [...r.field].sort(() => Math.random() - 0.5);
+      const standings: Standing[] = [];
+      let rivalIdx = 0;
+      for (let pos = 1; pos <= allNames.length; pos++) {
+        if (pos === position) {
+          standings.push({ name: horse.name, position: pos, isPlayer: true, style: pStyle });
+        } else if (rivalIdx < others.length) {
+          const f = others[rivalIdx++];
+          standings.push({ name: f.name, position: pos, isPlayer: false, style: f.style });
+        }
+      }
+      const rival = r.field[i % r.field.length].name;
+      return { race: r.name, year: r.year, tag: r.tag, rival, position, fieldSize: allNames.length, standings };
+    });
+    setHistory(mockHistory);
+    setRaceIndex(calendar.length - 1);
+    setPhase("career");
+  }
+
+  async function generateCareerCanvas(): Promise<string> {
+    if (!horse) return "";
+    await document.fonts.ready;
+
+    const _wins = history.filter((h) => h.position === 1).length;
+    const _seconds = history.filter((h) => h.position === 2).length;
+    const _thirds = history.filter((h) => h.position === 3).length;
+    const _titles = history.filter((h) => h.position === 1);
+
+    const W = 800;
+    const pad = 40;
+    const scale = 2; // retina
+
+    const c = {
+      bg: "#0A0C10",
+      gold: "#FFC542",
+      green: "#16C172",
+      text: "#F3F6FA",
+      muted: "#8890A0",
+      boxBg: "rgba(255,255,255,0.04)",
+      boxBorder: "rgba(255,255,255,0.09)",
+      titleBoxBg: "rgba(255,197,66,0.06)",
+      titleBoxBorder: "rgba(255,197,66,0.22)",
+      badgeBg: "rgba(255,197,66,0.14)",
+      badgeBorder: "rgba(255,197,66,0.4)",
+      footerLine: "rgba(255,255,255,0.07)",
+    };
+
+    const fSans = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+    const fDisplay = "'Impact', 'Arial Black', 'Helvetica Neue', system-ui, sans-serif";
+    const fMono = "'Menlo', 'Consolas', 'Courier New', monospace";
+
+    // --- pré-medir títulos para calcular altura dinâmica da caixa ---
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d")!;
+    const titleBoxW = W - pad * 2;
+    const titleBoxPad = 16;
+    const titleContentW = titleBoxW - titleBoxPad * 2;
+    const badgeH = 26;
+    const badgeGap = 6;
+    const badgePadX = 14;
+
+    mctx.font = `600 12px ${fSans}`;
+    let bx = 0;
+    let rows = 1;
+    for (const t of _titles) {
+      const label = `🏆 ${t.race} ${t.year} · ${t.tag}`;
+      const w = mctx.measureText(label).width + badgePadX * 2;
+      if (bx + w > titleContentW && bx > 0) {
+        rows++;
+        bx = w + badgeGap;
+      } else {
+        bx += w + badgeGap;
+      }
+    }
+    const titlesH =
+      titleBoxPad +
+      16 /* label */ +
+      12 /* label→badges */ +
+      (_titles.length > 0 ? rows * badgeH + (rows - 1) * badgeGap : 20) +
+      titleBoxPad;
+
+    // --- altura total dinâmica ---
+    const HEADER_H = 30;
+    const NAME_META_H = 14;
+    const NAME_H = 48;
+    const STATS_H = 82;
+    const FOOTER_TEXT_H = 14;
+
+    const H =
+      pad + HEADER_H + 18 + 1 + 24 + NAME_META_H + 10 + NAME_H + 24 + STATS_H + 18 + titlesH + 20 + 1 + 15 + FOOTER_TEXT_H + pad;
+
+    // --- canvas ---
+    const canvas = document.createElement("canvas");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const ctx = canvas.getContext("2d")!;
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = true;
+
+    const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+
+    // fundo
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // gradiente dourado no topo
+    const g1 = ctx.createLinearGradient(0, 0, W, 140);
+    g1.addColorStop(0, "rgba(255,197,66,0.10)");
+    g1.addColorStop(1, "rgba(255,197,66,0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, 140);
+
+    // radial verde canto inferior direito
+    const g2 = ctx.createRadialGradient(W, H, 0, W, H, 240);
+    g2.addColorStop(0, "rgba(22,193,114,0.10)");
+    g2.addColorStop(1, "rgba(22,193,114,0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(W - 300, H - 300, 300, 300);
+
+    // borda dourada
+    ctx.strokeStyle = c.gold;
+    ctx.lineWidth = 2;
+    roundRect(1, 1, W - 2, H - 2, 14);
+    ctx.stroke();
+
+    let y = pad;
+
+    // === HEADER ===
+    // logo box verde com 馬
+    ctx.fillStyle = c.green;
+    roundRect(pad, y, 30, 30, 6);
+    ctx.fill();
+    ctx.fillStyle = c.bg;
+    ctx.font = `bold 17px ${fSans}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("馬", pad + 15, y + 15);
+
+    // UMAPROJECT
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 16px ${fSans}`;
+    const umaX = pad + 40;
+    const umaMidY = y + 15;
+    ctx.fillStyle = c.text;
+    ctx.fillText("UMA", umaX, umaMidY);
+    const umaW = ctx.measureText("UMA").width;
+    ctx.fillStyle = c.green;
+    ctx.fillText("PROJECT", umaX + umaW, umaMidY);
+
+    // Certificado de Carreira (direita)
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = `10px ${fMono}`;
+    ctx.fillStyle = c.muted;
+    ctx.fillText("CERTIFICADO DE CARREIRA", W - pad, umaMidY);
+
+    y += HEADER_H + 18;
+
+    // === LINHA DOURADA ===
+    const dg = ctx.createLinearGradient(pad, 0, W - pad, 0);
+    dg.addColorStop(0, c.gold);
+    dg.addColorStop(1, "rgba(255,197,66,0.2)");
+    ctx.strokeStyle = dg;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(W - pad, y);
+    ctx.stroke();
+
+    y += 24;
+
+    // === SEXO · ERA ===
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `10px ${fMono}`;
+    ctx.fillStyle = c.muted;
+    ctx.fillText(`${horse.sex} · ${horse.eraName}`.toUpperCase(), pad, y);
+    y += NAME_META_H + 10;
+
+    // === NOME DO CAVALO ===
+    let nameFontSize = 44;
+    let nameFont = `900 ${nameFontSize}px ${fDisplay}`;
+    ctx.font = nameFont;
+    const maxNameW = W - pad * 2;
+    while (ctx.measureText(horse.name.toUpperCase()).width > maxNameW && nameFontSize > 22) {
+      nameFontSize -= 2;
+      nameFont = `900 ${nameFontSize}px ${fDisplay}`;
+      ctx.font = nameFont;
+    }
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = c.text;
+    ctx.fillText(horse.name.toUpperCase(), pad, y + NAME_H / 2);
+    y += NAME_H + 24;
+
+    // === STATS GRID ===
+    const stats = [
+      { label: "CORRIDAS", value: history.length.toString(), color: c.text },
+      { label: "VITÓRIAS", value: _wins.toString(), color: c.gold },
+      { label: "2º LUGARES", value: _seconds.toString(), color: c.text },
+      { label: "3º LUGARES", value: _thirds.toString(), color: c.text },
+    ];
+    const gap = 8;
+    const bw = (W - pad * 2 - gap * 3) / 4;
+
+    stats.forEach((s, i) => {
+      const x = pad + i * (bw + gap);
+      ctx.fillStyle = c.boxBg;
+      roundRect(x, y, bw, STATS_H, 8);
+      ctx.fill();
+      ctx.strokeStyle = c.boxBorder;
+      ctx.lineWidth = 1;
+      roundRect(x, y, bw, STATS_H, 8);
+      ctx.stroke();
+
+      const cx = x + bw / 2;
+      // valor (centralizado, ligeiramente acima do centro)
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `900 32px ${fDisplay}`;
+      ctx.fillStyle = s.color;
+      ctx.fillText(s.value, cx, y + STATS_H / 2 - 10);
+
+      // label (centralizado, abaixo do valor)
+      ctx.font = `9px ${fMono}`;
+      ctx.fillStyle = c.muted;
+      ctx.fillText(s.label, cx, y + STATS_H / 2 + 22);
+    });
+
+    y += STATS_H + 18;
+
+    // === TÍTULOS ===
+    const titleY = y;
+    ctx.fillStyle = c.titleBoxBg;
+    roundRect(pad, titleY, titleBoxW, titlesH, 8);
+    ctx.fill();
+    ctx.strokeStyle = c.titleBoxBorder;
+    ctx.lineWidth = 1;
+    roundRect(pad, titleY, titleBoxW, titlesH, 8);
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `9px ${fMono}`;
+    ctx.fillStyle = c.muted;
+    ctx.fillText("TÍTULOS CONQUISTADOS", pad + titleBoxPad, titleY + titleBoxPad);
+
+    const badgeStartX = pad + titleBoxPad;
+    const badgeStartY = titleY + titleBoxPad + 16 + 12;
+    let bxx = badgeStartX;
+    let byy = badgeStartY;
+    if (_titles.length > 0) {
+      _titles.forEach((t) => {
+        const label = `🏆 ${t.race} ${t.year} · ${t.tag}`;
+        ctx.font = `600 12px ${fSans}`;
+        const w = ctx.measureText(label).width + badgePadX * 2;
+        if (bxx + w > pad + titleBoxW - titleBoxPad && bxx > badgeStartX) {
+          bxx = badgeStartX;
+          byy += badgeH + badgeGap;
+        }
+        ctx.fillStyle = c.badgeBg;
+        roundRect(bxx, byy, w, badgeH, badgeH / 2);
+        ctx.fill();
+        ctx.strokeStyle = c.badgeBorder;
+        ctx.lineWidth = 1;
+        roundRect(bxx, byy, w, badgeH, badgeH / 2);
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = `600 12px ${fSans}`;
+        ctx.fillStyle = c.gold;
+        ctx.fillText(label, bxx + badgePadX, byy + badgeH / 2);
+
+        bxx += w + badgeGap;
+      });
+    } else {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = `italic 12px ${fSans}`;
+      ctx.fillStyle = c.muted;
+      ctx.fillText("Nenhum título desta vez — os rivais desta época não perdoam.", badgeStartX, byy + 10);
+    }
+
+    y += titlesH + 20;
+
+    // === RODAPÉ ===
+    ctx.strokeStyle = c.footerLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(W - pad, y);
+    ctx.stroke();
+    y += 15;
+
+    ctx.textBaseline = "middle";
+    ctx.font = `10px ${fMono}`;
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = "left";
+    ctx.fillText("UmaProject · Projeto de fã", pad, y + FOOTER_TEXT_H / 2);
+    ctx.textAlign = "right";
+    ctx.fillText("© 2026 Umayon Brasil", W - pad, y + FOOTER_TEXT_H / 2);
+
+    return canvas.toDataURL("image/jpeg", 0.95);
+  }
+
+  function downloadCareerPhoto() {
+    if (!careerPhotoUrl || !horse) return;
+    const link = document.createElement("a");
+    link.download = `${horse.name.replace(/\s+/g, "-").toLowerCase()}-umaproject.jpg`;
+    link.href = careerPhotoUrl;
+    link.click();
+  }
+
   // --- estatísticas da carreira ---
   const wins = history.filter((h) => h.position === 1).length;
   const seconds = history.filter((h) => h.position === 2).length;
@@ -1228,6 +1567,8 @@ export default function Corridas() {
   }
 
   const headToHeadSorted = Array.from(headToHead.entries()).sort((a, b) => b[1].faced - a[1].faced);
+
+
 
   function CalendarSidebar() {
     return (
@@ -1641,6 +1982,16 @@ export default function Corridas() {
         </nav>
       </header>
 
+      {process.env.NODE_ENV === "development" && phase !== "career" && (
+        <button
+          type="button"
+          onClick={devSkipToCareer}
+          className="fixed bottom-4 right-4 z-[9999] rounded border border-orange-500/60 bg-orange-500/15 px-3 py-1.5 font-mono text-[11px] text-orange-400 hover:bg-orange-500/30 transition cursor-pointer"
+        >
+          DEV · pular p/ carreira
+        </button>
+      )}
+
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-14">
         {phase !== "career" && (
           <div className="grid lg:grid-cols-[1fr_300px] gap-8 items-start">
@@ -1880,7 +2231,7 @@ export default function Corridas() {
                 {horse.sex} · {horse.eraName}
               </p>
 
-              <div className="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-4 text-center">
                   <p className="font-display text-3xl text-[var(--green)]">{history.length}</p>
                   <p className="text-[10px] uppercase tracking-widest text-[var(--muted)] mt-1">Corridas</p>
@@ -1951,6 +2302,36 @@ export default function Corridas() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* foto da carreira */}
+              <div className="mt-8">
+                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4">
+                  Foto da carreira
+                </p>
+                {careerPhotoUrl ? (
+                  <img
+                    src={careerPhotoUrl}
+                    alt={`Carreira de ${horse.name}`}
+                    style={{ width: "100%", maxWidth: "640px", borderRadius: "8px", display: "block" }}
+                  />
+                ) : (
+                  <div style={{ width: "100%", maxWidth: "640px", height: "160px", display: "flex", alignItems: "center", justifyContent: "center", background: "#12161D", borderRadius: "8px", color: "#8890A0", fontFamily: "monospace", fontSize: "12px" }}>
+                    Gerando foto…
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={downloadCareerPhoto}
+                  className="mt-4 inline-flex items-center gap-2 rounded border border-[var(--gold)]/50 bg-[var(--gold)]/10 px-5 py-2.5 font-mono text-sm text-[var(--gold)] hover:bg-[var(--gold)]/20 hover:border-[var(--gold)] transition cursor-pointer"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Baixar foto (JPG)
+                </button>
               </div>
 
               <div className="mt-8 flex flex-wrap gap-4">
