@@ -71,14 +71,21 @@ const eras = [
     desc: "Biwa Hayahide, Narita Taishin e Winning Ticket — o trio que dividiu a Tríplice Coroa de 1993 entre si e protagonizou uma das rivalidades mais lembradas do turfe japonês.",
     horses: ["Biwa Hayahide", "Narita Taishin", "Winning Ticket"],
   },
+  {
+    name: "Oguri Boom",
+    years: "1987 – 1990",
+    status: "Disponível",
+    desc: "Oguri Cap surgiu no interior (Kasamatsu, NAR) e explodiu ao chegar à JRA em 1988, criando o 'Oguri Boom' que popularizou o turfe japonês. Duelou com Tamamo Cross, Super Creek e Inari One antes de encerrar a carreira num Arima Kinen épico em 1990 sob a monta de Yutaka Take.",
+    horses: ["Oguri Cap", "Tamamo Cross", "Super Creek", "Inari One"],
+  },
 ];
 
 export default function CriarCavalo() {
   const router = useRouter();
-  const [sex, setSex] = useState<"Cavalo" | "Égua">("Égua");
+  const [sex, setSex] = useState<"Cavalo" | "Égua">("Cavalo");
   const [name, setName] = useState("");
-  const [style, setStyle] = useState("Late-Surger");
-  const [eraIndex, setEraIndex] = useState(1); // Golden Generation
+  const [style, setStyle] = useState("Front-Runner");
+  const [eraIndex, setEraIndex] = useState(0); // TTG
   const [created, setCreated] = useState(false);
 
   const era = eras[eraIndex];

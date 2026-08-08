@@ -34,15 +34,16 @@ balanceamento de dificuldade e a camada visual.
 ## Visão geral
 
 O jogo simula corridas de turfe do JRA (Japan Racing Association),
-recriando três eras clássicas do hipismo japonês:
+recriando quatro eras clássicas do hipismo japonês:
 
 | Era | Anos | Cavalos-símbolo |
 |-----|------|-----------------|
 | **TTG** | 1976-1978 | Tosho Boy, Ten Point, Green Grass |
+| **Oguri Boom** | 1987-1990 | Oguri Cap, Tamamo Cross, Super Creek, Inari One |
 | **BNW Generation** | 1992-1994 | Biwa Hayahide, Narita Taishin, Winning Ticket |
 | **Golden Generation** | 1997-1999 | Special Week, Seiun Sky, El Condor Pasa, Grass Wonder |
 
-Cada era tem um calendário de 7-9 corridas reais, com o hipódromo
+Cada era tem um calendário de 7-10 corridas reais, com o hipódromo
 **COMPLETO** de rivais reais em cada prova — de 5 até 21 cavalos —
 e o vencedor real da vida real registrado. Todo o hipódromo corre
 junto: cada cavalo tem sua própria barra de progresso e pode
@@ -76,7 +77,7 @@ type Horse = {           // O cavalo do jogador (localStorage)
   sex: "Cavalo" | "Égua";
   name: string;
   style: string;         // texto livre, normalizado pra StyleKey
-  eraIndex: number;      // índice do calendário (0=TTG, 1=Golden, 2=BNW)
+  eraIndex: number;      // índice do calendário (0=TTG, 1=Golden, 2=BNW, 3=Oguri Boom)
   eraName: string;
 };
 ```
@@ -88,6 +89,7 @@ const calendars: Race[][] = [
   [ /* TTG (1976-1978) — 7 corridas */ ],
   [ /* Golden Generation (1997-1999) — 9 corridas */ ],
   [ /* BNW Generation (1992-1994) — 8 corridas */ ],
+  [ /* Oguri Boom (1987-1990) — 10 corridas */ ],
 ];
 ```
 
