@@ -10,8 +10,8 @@ import { Anton, Inter, JetBrains_Mono } from "next/font/google";
  *
  * Fidelidade histórica: cada corrida abaixo é uma prova real disputada
  * pelos cavalos da época (TTG, 1976-1978 / Golden Generation, 1997-1999 /
- * BNW Generation, 1992-1994), com o hipódromo COMPLETO de rivais reais e
- * o vencedor real de cada prova. TODOS os concorrentes do hipódromo real
+ * BNW Generation, 1992-1994 / Oguri Boom, 1987-1990), com o hipódromo
+ * COMPLETO de rivais reais e o vencedor real de cada prova. TODOS os concorrentes do hipódromo real
  * correm juntos — cada cavalo do `field` tem sua própria barra de
  * progresso e pode ultrapassar ou ser ultrapassado durante a corrida.
  *
@@ -234,6 +234,12 @@ type Race = {
   field: FieldHorse[];
   /** quem realmente venceu esta corrida na vida real */
   winner: string;
+  /** cavalo preferido no sorteio do rival (padrão: winner). Use quando um não-vencedor
+   *  protagonizou o momento mais emblemático da prova (ex: Tamamo Cross no Arima 1988). */
+  spotlightRival?: string;
+  /** cavalos que recebem peso elevado mesmo quando NÃO são o rival sorteado, para que
+   *  continuem sentindo-se ameaçadores ao longo da corrida. */
+  starHorses?: string[];
 };
 
 type Standing = { name: string; position: number; isPlayer: boolean; style: StyleKey };
@@ -827,6 +833,242 @@ const calendars: Race[][] = [
       winner: "Biwa Hayahide",
     },
   ],
+  // Oguri Boom (1987-1990)
+  // Oguri Cap surgiu no NAR (Kasamatsu, 1987) e explodiu ao chegar à JRA
+  // em 1988. Duelou com Tamamo Cross no fim de 1988, enfrentou Super
+  // Creek e Inari One em 1989, e encerrou a carreira em um dos momentos
+  // mais emocionantes do turfe japonês: o Arima Kinen de 1990, sob a
+  // monta de Yutaka Take. É considerado o cavalo que criou o "Oguri Boom"
+  // que popularizou o turfe no Japão no fim dos anos 80.
+  [
+    {
+      // Junior Champion (Kasamatsu, ago/1987) — vitória dominante de
+      // Oguri Cap ainda no circuito regional (NAR), antes da transferência
+      // pra JRA. Hipódromo composto por rivais reais do circuito NAR.
+      name: "Junior Champion",
+      year: 1987,
+      place: "Kasamatsu · 1.400m",
+      tag: "NAR",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "March Tosho", style: "pace" },
+        { name: "Furlyle", style: "front" },
+        { name: "Long Hishomasa", style: "pace" },
+        { name: "Fresh Voice", style: "pace" },
+        { name: "Ryu no Nagareboshi", style: "pace" },
+        { name: "Kachigumi Sho", style: "pace" },
+        { name: "Anego Blue", style: "pace" },
+      ],
+      winner: "Oguri Cap",
+    },
+    {
+      // Pegasus Stakes (jan/1988) — estreia de Oguri Cap na JRA após ser
+      // transferido de Kasamatsu. Vitória por larga margem impressionou
+      // o Japão e iniciou o mito.
+      name: "Pegasus Stakes",
+      year: 1988,
+      place: "Hanshin · 1.600m",
+      tag: "G3",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "Turf Symboli", style: "pace" },
+        { name: "Anego Blue", style: "pace" },
+        { name: "March Tosho", style: "pace" },
+        { name: "Sultan Star", style: "pace" },
+        { name: "Bamboo Genius", style: "pace" },
+        { name: "Sirius Symboli", style: "pace" },
+        { name: "Nishino Layzell", style: "front" },
+      ],
+      winner: "Oguri Cap",
+    },
+    {
+      // Mainichi Okan (out/1988) — primeiro confronto direto entre
+      // Oguri Cap e Tamamo Cross. Vitória de Oguri Cap.
+      name: "Mainichi Okan",
+      year: 1988,
+      place: "Tóquio · 1.800m",
+      tag: "G2",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "Tamamo Cross", style: "end" },
+        { name: "Nippo Teio", style: "front" },
+        { name: "Sirius Symboli", style: "pace" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Passing Shot", style: "pace" },
+        { name: "Rock Time", style: "pace" },
+        { name: "Sakura Chiyono O", style: "pace" },
+      ],
+      winner: "Oguri Cap",
+      starHorses: ["Tamamo Cross"],
+    },
+    {
+      // Japan Cup 1988 — vitória histórica do americano Pay The Butler.
+      // Tamamo Cross 2º, Oguri Cap 3º. Um dos maiores upsets internacionais
+      // da história da prova.
+      name: "Japan Cup",
+      year: 1988,
+      place: "Tóquio · 2.400m",
+      tag: "G1",
+      field: [
+        { name: "Pay The Butler", style: "late" },
+        { name: "Tamamo Cross", style: "end" },
+        { name: "Oguri Cap", style: "late" },
+        { name: "Sirius Symboli", style: "pace" },
+        { name: "Nippo Teio", style: "front" },
+        { name: "Wolfhound", style: "pace" },
+        { name: "Great Communicator", style: "pace" },
+        { name: "Star Lift", style: "pace" },
+        { name: "Windsor Park", style: "pace" },
+        { name: "Roi Normand", style: "pace" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Sakura Chiyono O", style: "pace" },
+        { name: "Nishino Layzell", style: "pace" },
+      ],
+      winner: "Pay The Butler",
+      starHorses: ["Oguri Cap", "Tamamo Cross"],
+      // Pay The Butler é o spotlight (winner). Oguri e Tamamo continuam ameaçadores.
+    },
+    {
+      // Arima Kinen 1988 — Oguri Cap vence.
+      // Tamamo Cross (2º) se aposenta após esta corrida, encerrando a
+      // rivalidade que dominou o fim de 1988. Tamamo é o spotlight:
+      // é a corrida mais emblemática para ela, mesmo sendo Oguri quem ganhou.
+      name: "Arima Kinen",
+      year: 1988,
+      place: "Nakayama · 2.500m",
+      tag: "G1",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "Tamamo Cross", style: "end" },
+        { name: "Sakura Chiyono O", style: "pace" },
+        { name: "Nippo Teio", style: "front" },
+        { name: "Sirius Symboli", style: "pace" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Rock Time", style: "pace" },
+        { name: "Passing Shot", style: "pace" },
+        { name: "Miho Tosho", style: "pace" },
+        { name: "Mejiro Alton", style: "pace" },
+        { name: "Wakadaishou", style: "pace" },
+      ],
+      winner: "Oguri Cap",
+      starHorses: ["Tamamo Cross"],
+    },
+    {
+      // Takarazuka Kinen 1989 — Oguri Cap vence, Inari One 2º.
+      // Consolidação de Oguri no topo do turfe.
+      name: "Takarazuka Kinen",
+      year: 1989,
+      place: "Hanshin · 2.200m",
+      tag: "G1",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "Inari One", style: "front" },
+        { name: "Miho Tosho", style: "pace" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Nippo Teio", style: "front" },
+        { name: "Passing Shot", style: "pace" },
+        { name: "Osumi Shining", style: "pace" },
+        { name: "Yamaino Sky", style: "pace" },
+        { name: "Rock Time", style: "pace" },
+      ],
+      winner: "Oguri Cap",
+    },
+    {
+      // Tenno Sho (Outono) 1989 — Super Creek vence, Oguri Cap 2º.
+      // Super Creek assume o posto de melhor cavalo de meia-distância
+      // do Japão. Início da rivalidade com Oguri.
+      name: "Tenno Sho (Outono)",
+      year: 1989,
+      place: "Tóquio · 2.000m",
+      tag: "G1",
+      field: [
+        { name: "Super Creek", style: "late" },
+        { name: "Oguri Cap", style: "late" },
+        { name: "Inari One", style: "front" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Sakura Chiyono O", style: "pace" },
+        { name: "Rock Time", style: "pace" },
+        { name: "Passing Shot", style: "pace" },
+        { name: "Osumi Shining", style: "pace" },
+        { name: "Mejiro Alton", style: "pace" },
+        { name: "Suzuka Cover", style: "pace" },
+      ],
+      winner: "Super Creek",
+      starHorses: ["Oguri Cap"],
+    },
+    {
+      // Mile Championship 1989 — Oguri Cap vence com recorde da pista
+      // (1:32.4), provando ser tão bom em milha quanto em meia-distância.
+      name: "Mile Championship",
+      year: 1989,
+      place: "Kyoto · 1.600m",
+      tag: "G1",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "Bamboo Memory", style: "pace" },
+        { name: "Passing Shot", style: "pace" },
+        { name: "Diner Marta", style: "pace" },
+        { name: "Sailing Home", style: "pace" },
+        { name: "Osumi Nice", style: "pace" },
+        { name: "Kool Yagi", style: "pace" },
+        { name: "Osumi Shining", style: "pace" },
+      ],
+      winner: "Oguri Cap",
+    },
+    {
+      // Japan Cup 1989 — Horlicks (NZ) vence quebrando o recorde mundial
+      // de turfe a 2.400m (2:22.2). Oguri Cap 2º após uma corrida épica.
+      name: "Japan Cup",
+      year: 1989,
+      place: "Tóquio · 2.400m",
+      tag: "G1",
+      field: [
+        { name: "Horlicks", style: "late" },
+        { name: "Oguri Cap", style: "late" },
+        { name: "Pay The Butler", style: "late" },
+        { name: "Ibn Bey", style: "pace" },
+        { name: "Prolific", style: "pace" },
+        { name: "Super Creek", style: "late" },
+        { name: "Hodges Bay", style: "pace" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Sakura Chiyono O", style: "pace" },
+        { name: "Rock Time", style: "pace" },
+        { name: "Inari One", style: "front" },
+        { name: "Mount Ida", style: "pace" },
+        { name: "Cool Halo", style: "pace" },
+        { name: "Ballerina", style: "pace" },
+      ],
+      winner: "Horlicks",
+      starHorses: ["Oguri Cap", "Super Creek"],
+    },
+    {
+      // Arima Kinen 1990 — a última corrida de Oguri Cap.
+      // Após um 1990 difícil e aparentemente esgotado, voltou e venceu de
+      // forma épica sob monta de Yutaka Take, encerrando a carreira em
+      // glória. É considerado um dos momentos mais emocionantes do turfe
+      // japonês — o público gritou "Oguri! Oguri!" enquanto ele cruzava
+      // a linha de chegada em primeiro.
+      name: "Arima Kinen",
+      year: 1990,
+      place: "Nakayama · 2.500m",
+      tag: "G1",
+      field: [
+        { name: "Oguri Cap", style: "late" },
+        { name: "Mejiro Ryan", style: "pace" },
+        { name: "Hokuto Helios", style: "front" },
+        { name: "Yaeno Muteki", style: "pace" },
+        { name: "Bamboo Genius", style: "pace" },
+        { name: "Ines Fujin", style: "pace" },
+        { name: "Osumi Roch", style: "pace" },
+        { name: "White Stone", style: "pace" },
+        { name: "Media Cup", style: "pace" },
+        { name: "Passing Shot", style: "pace" },
+        { name: "Rock Point", style: "pace" },
+        { name: "Suzuka Cover", style: "pace" },
+      ],
+      winner: "Oguri Cap",
+    },
+  ],
 ];
 
 type Phase = "loading" | "intro" | "roulette" | "countdown" | "racing" | "result" | "career";
@@ -989,11 +1231,17 @@ export default function Corridas() {
     setRouletteSettled(false);
     setRival(null);
     const field = race.field;
-    const others = field.filter((f) => f.name !== race.winner);
-    // 65% de chance do rival em destaque ser quem venceu de verdade;
+    // spotlightRival: permite destacar um não-vencedor histórico (ex: Tamamo Cross no Arima
+    // Kinen 1988) como o rival preferido da roleta, sem alterar o winner real da prova.
+    const preferredRival =
+      race.spotlightRival && field.some((f) => f.name === race.spotlightRival)
+        ? race.spotlightRival
+        : race.winner;
+    const others = field.filter((f) => f.name !== preferredRival);
+    // 65% de chance do rival em destaque ser o preferredRival;
     // 35% de chance de um azarão do hipódromo real ganhar o destaque.
     const isUpset = others.length > 0 && Math.random() > 0.65;
-    const finalRival = isUpset ? others[Math.floor(Math.random() * others.length)].name : race.winner;
+    const finalRival = isUpset ? others[Math.floor(Math.random() * others.length)].name : preferredRival;
 
     let step = 0;
     const totalSteps = 24;
@@ -1086,10 +1334,14 @@ export default function Corridas() {
         style: f.style,
         weight: Math.max(
           0.2,
-          // Rival em destaque cresce com a carreira (G1s tardios são o
-          // desafio). Outros concorrentes têm base mais baixa e menos
-          // variação pra concentrar a briga no player x rival x style-fit.
-          (f.name === rivalName ? 2.0 + Math.min(raceIndex * 0.09, 0.6) : 0.55 + Math.random() * 0.3) +
+          // Rival sorteado: cresce com a carreira (G1s tardios são o desafio).
+          // starHorse: ameaçador mesmo sem ser o rival do dia (peso próximo ao do rival).
+          // Demais: base baixa pra concentrar a briga no player x rival x style-fit.
+          (f.name === rivalName
+            ? 2.0 + Math.min(raceIndex * 0.09, 0.6)
+            : (race.starHorses?.includes(f.name) ?? false)
+              ? 1.5 + Math.random() * 0.25
+              : 0.55 + Math.random() * 0.3) +
             styleWeightBonus(f.style, styleCounts, fieldSize, meters)
         ),
       })),
