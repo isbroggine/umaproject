@@ -1313,10 +1313,12 @@ export default function Corridas() {
     styleCounts[playerStyle]++;
     for (const f of race.field) styleCounts[f.style]++;
 
-    // monta o hipódromo completo: jogador + TODOS os concorrentes reais.
-    // Pesos calibrados pra que jogador+rival somem ~35-45% de chance em
-    // hipódromos cheios (18-21 cavalos) e ~65-75% em corridas pequenas —
-    // suficiente pra o usuário sentir que dá pra vencer sem virar passeio.
+    // Peso base do rival e starHorses: acompanha a curva do jogador via
+    // winChance, ficando em ~93% da força do player em toda a carreira.
+    // Isso garante que o rival seja uma ameaça real e que starHorses (como
+    // Oguri Cap na era Oguri Boom) sejam igualmente temíveis ao rival sorteado.
+    const rivalBaseWeight = 1.8 + winChance * 4.5;
+
     const participants = [
       {
         id: "__PLAYER__",
@@ -1334,14 +1336,12 @@ export default function Corridas() {
         style: f.style,
         weight: Math.max(
           0.2,
-          // Rival sorteado: cresce com a carreira (G1s tardios são o desafio).
-          // starHorse: ameaçador mesmo sem ser o rival do dia (peso próximo ao do rival).
-          // Demais: base baixa pra concentrar a briga no player x rival x style-fit.
-          (f.name === rivalName
-            ? 2.0 + Math.min(raceIndex * 0.09, 0.6)
-            : (race.starHorses?.includes(f.name) ?? false)
-              ? 1.5 + Math.random() * 0.25
-              : 0.55 + Math.random() * 0.3) +
+          // Rival e starHorses compartilham o mesmo peso base (rivalBaseWeight),
+          // criando confrontos equilibrados entre player, rival e estrelas da era.
+          // Campo normal mantém peso baixo para concentrar a tensão na briga principal.
+          (f.name === rivalName || (race.starHorses?.includes(f.name) ?? false)
+            ? rivalBaseWeight
+            : 0.55 + Math.random() * 0.3) +
             styleWeightBonus(f.style, styleCounts, fieldSize, meters)
         ),
       })),
