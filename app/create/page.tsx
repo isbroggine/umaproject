@@ -85,7 +85,7 @@ export default function CriarCavalo() {
   const [sex, setSex] = useState<"Cavalo" | "Égua">("Cavalo");
   const [name, setName] = useState("");
   const [style, setStyle] = useState("Front-Runner");
-  const [eraIndex, setEraIndex] = useState(0); // TTG
+  const [eraIndex, setEraIndex] = useState(0);
   const [created, setCreated] = useState(false);
 
   const era = eras[eraIndex];
@@ -107,7 +107,7 @@ export default function CriarCavalo() {
     setCreated(true);
     const horse = { sex, name: name.trim(), style, eraIndex, eraName: era.name };
     window.localStorage.setItem("umaproject:horse", JSON.stringify(horse));
-    // pequena pausa só pra mostrar a confirmação antes de seguir pra pista
+    window.localStorage.removeItem("umaproject:career");
     setTimeout(() => {
       router.push("/race");
     }, 700);

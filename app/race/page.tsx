@@ -1144,6 +1144,7 @@ export default function Corridas() {
   const [confetti, setConfetti] = useState<ConfettiPiece[]>([]);
   const [victoryBurst, setVictoryBurst] = useState(false);
   const [careerPhotoUrl, setCareerPhotoUrl] = useState<string | null>(null);
+  const [showAbandonConfirm, setShowAbandonConfirm] = useState(false);
 
   // Altura da viewport para calcular quanto espaço a pista tem — recalculado
   // no resize pra o layout responder a mudanças de tela (rotação, barra
@@ -1155,7 +1156,7 @@ export default function Corridas() {
   const resultTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const countdownTimeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // carrega o cavalo criado em /create
+  // carrega o cavalo criado em /create e restaura carreira salva, se houver
   useEffect(() => {
     const raw = window.localStorage.getItem("umaproject:horse");
     if (!raw) {
@@ -1165,6 +1166,18 @@ export default function Corridas() {
     try {
       const parsed = JSON.parse(raw) as Horse;
       setHorse(parsed);
+      const savedCareer = window.localStorage.getItem("umaproject:career");
+      if (savedCareer) {
+        const { raceIndex: savedIdx, history: savedHistory } = JSON.parse(savedCareer);
+        const cal = calendars[parsed.eraIndex] ?? calendars[1];
+        const nextIdx = Math.max(savedIdx, savedHistory.length);
+        if (nextIdx < cal.length) {
+          setHistory(savedHistory);
+          setRaceIndex(nextIdx);
+        } else {
+          window.localStorage.removeItem("umaproject:career");
+        }
+      }
       setPhase("intro");
     } catch {
       router.replace("/create");
@@ -1202,9 +1215,18 @@ export default function Corridas() {
 
   useEffect(() => {
     if (phase !== "career" || !horse) return;
+    window.localStorage.removeItem("umaproject:career");
     generateCareerCanvas().then((url) => setCareerPhotoUrl(url));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  useEffect(() => {
+    if (phase === "loading" || phase === "career" || history.length === 0) return;
+    window.localStorage.setItem(
+      "umaproject:career",
+      JSON.stringify({ raceIndex, history })
+    );
+  }, [history, raceIndex, phase]);
 
   if (!horse || phase === "loading") {
     return (
@@ -1448,6 +1470,13 @@ export default function Corridas() {
 
   function resetCareer() {
     window.localStorage.removeItem("umaproject:horse");
+    window.localStorage.removeItem("umaproject:career");
+    router.push("/create");
+  }
+
+  function abandonCareer() {
+    window.localStorage.removeItem("umaproject:horse");
+    window.localStorage.removeItem("umaproject:career");
     router.push("/create");
   }
 
@@ -2227,9 +2256,18 @@ export default function Corridas() {
             </span>
           </Link>
           {phase !== "career" && (
-            <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--muted)]">
-              Corrida {raceIndex + 1} / {calendar.length} · {horse.eraName}
-            </span>
+            <>
+              <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--muted)]">
+                Corrida {raceIndex + 1} / {calendar.length} · {horse.eraName}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAbandonConfirm(true)}
+                className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--crimson)]/50 hover:text-[var(--crimson)] transition-colors cursor-pointer"
+              >
+                Abandonar carreira
+              </button>
+            </>
           )}
         </nav>
       </header>
@@ -2607,6 +2645,38 @@ export default function Corridas() {
           </div>
         )}
       </main>
+
+      {showAbandonConfirm && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+          <div className="w-full max-w-sm rounded-xl border border-[var(--crimson)]/40 bg-[var(--bg-alt)] p-6 shadow-[0_0_60px_rgba(255,77,94,0.2)]">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--crimson)] mb-2">
+              Atenção
+            </p>
+            <p className="font-display text-2xl tracking-wide uppercase text-[var(--text)]">
+              Abandonar carreira?
+            </p>
+            <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
+              Todo o progresso de <span className="text-[var(--text)] font-semibold">{horse.name}</span> será perdido. Você voltará à tela de criação para começar uma nova carreira.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={abandonCareer}
+                className="flex-1 rounded bg-[var(--crimson)] text-white py-3 font-display tracking-wide uppercase cursor-pointer hover:brightness-110 transition shadow-[0_0_20px_rgba(255,77,94,0.4)]"
+              >
+                Abandonar
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAbandonConfirm(false)}
+                className="flex-1 rounded border border-white/10 py-3 font-display tracking-wide uppercase text-[var(--muted)] cursor-pointer hover:border-white/25 hover:text-[var(--text)] transition"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
