@@ -82,6 +82,14 @@ const legends = [
     achievement: "Vencedor do Kikuka Sho, 1993 e do Tenno Sho (Primavera), 1994",
     color: "var(--blue)",
   },
+  {
+    name: "Oguri Cap",
+    nickname: "O Fenômeno de Kasamatsu",
+    era: "Oguri Boom",
+    style: "Late-Surger",
+    achievement: "Encerrou a carreira vencendo o Arima Kinen de 1990 com Yutaka Take",
+    color: "var(--crimson)",
+  },
 ];
 
 const eras = [
@@ -91,6 +99,13 @@ const eras = [
     status: "Disponível",
     desc: "O trio que definiu os anos 70 do turfe japonês: Tosho Boy, Ten Point e Green Grass, cujas iniciais formam o termo até hoje usado para descrever essa rivalidade histórica.",
     horses: ["Tosho Boy", "Ten Point", "Green Grass"],
+  },
+  {
+    name: "Oguri Boom",
+    years: "1987 – 1990",
+    status: "Disponível",
+    desc: "Oguri Cap surgiu no interior (Kasamatsu, NAR) e explodiu ao chegar à JRA em 1988, criando o 'Oguri Boom' que popularizou o turfe japonês. Duelou com Tamamo Cross, Super Creek e Inari One antes de encerrar a carreira num Arima Kinen épico em 1990.",
+    horses: ["Oguri Cap", "Tamamo Cross", "Super Creek", "Inari One"],
   },
   {
     name: "BNW Generation",
@@ -145,7 +160,7 @@ export default function Home() {
   const [previewSex, setPreviewSex] = useState<"Cavalo" | "Égua">("Égua");
   const [previewName, setPreviewName] = useState("HARU NO KAZE");
   const [previewStyle, setPreviewStyle] = useState("Late-Surger");
-  const [previewEraIndex, setPreviewEraIndex] = useState(1); // Golden Generation
+  const [previewEraIndex, setPreviewEraIndex] = useState(3); // Golden Generation
 
   const previewEra = eras[previewEraIndex];
 
