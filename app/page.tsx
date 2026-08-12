@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Anton, Inter, JetBrains_Mono } from "next/font/google";
+import { useI18n } from "./i18n/context";
+import { LanguageSwitcher } from "./i18n/LanguageSwitcher";
+import type { EraKey, LegendKey } from "./i18n/types";
 
 /**
  * UmaProject — Landing Page (Game Hub)
@@ -33,92 +36,44 @@ const mono = JetBrains_Mono({
 
 const styles = ["Front-Runner", "Pace-Chaser", "Late-Surger", "End-Closer"];
 
-const sexes: { label: string; value: "Cavalo" | "Égua" }[] = [
-  { label: "Cavalo", value: "Cavalo" },
-  { label: "Égua", value: "Égua" },
-];
+type SexValue = "male" | "female";
 
 // Cavalos reais que marcaram época no turfe japonês — usados como
-// referência de rivalidade e ambientação. 2 da era TTG, 2 da Golden
-// Generation e 1 da BNW Generation, cobrindo as 4 modalidades de corrida.
-const legends = [
-  {
-    name: "Special Week",
-    nickname: "Comandante Supremo do Japão",
-    era: "Golden Generation",
-    style: "Front-Runner",
-    achievement: "Vencedor do Derby Japonês, 1998 e da Japan Cup, 1999",
-    color: "var(--blue)",
-  },
-  {
-    name: "El Condor Pasa",
-    nickname: "O Cóndor Invicto",
-    era: "Golden Generation",
-    style: "Pace-Chaser",
-    achievement: "Invicto no Japão antes de embarcar rumo à Europa",
-    color: "var(--crimson)",
-  },
-  {
-    name: "Tosho Boy",
-    nickname: "A Navalha do Turfe",
-    era: "TTG",
-    style: "Late-Surger",
-    achievement: "Vencedor do Satsuki Sho e Arima Kinen, 1976",
-    color: "var(--gold)",
-  },
-  {
-    name: "Ten Point",
-    nickname: "O Rei da Reta Final",
-    era: "TTG",
-    style: "End-Closer",
-    achievement: "Horse of the Year e vencedor do Arima Kinen, 1977",
-    color: "var(--green)",
-  },
-  {
-    name: "Biwa Hayahide",
-    nickname: "O Imperador dos 3000 Metros",
-    era: "BNW Generation",
-    style: "Late-Surger",
-    achievement: "Vencedor do Kikuka Sho, 1993 e do Tenno Sho (Primavera), 1994",
-    color: "var(--blue)",
-  },
-  {
-    name: "Oguri Cap",
-    nickname: "O Fenômeno de Kasamatsu",
-    era: "Oguri Boom",
-    style: "Late-Surger",
-    achievement: "Encerrou a carreira vencendo o Arima Kinen de 1990 com Yutaka Take",
-    color: "var(--crimson)",
-  },
+// referência de rivalidade e ambientação. Nickname e achievement vêm do
+// dicionário (traduzidos), o resto (nome, era, estilo, cor) fica fixo.
+const legends: {
+  key: LegendKey;
+  era: EraKey;
+  style: string;
+  color: string;
+}[] = [
+  { key: "Special Week", era: "Golden Generation", style: "Front-Runner", color: "var(--blue)" },
+  { key: "El Condor Pasa", era: "Golden Generation", style: "Pace-Chaser", color: "var(--crimson)" },
+  { key: "Tosho Boy", era: "TTG", style: "Late-Surger", color: "var(--gold)" },
+  { key: "Ten Point", era: "TTG", style: "End-Closer", color: "var(--green)" },
+  { key: "Biwa Hayahide", era: "BNW Generation", style: "Late-Surger", color: "var(--blue)" },
+  { key: "Oguri Cap", era: "Oguri Boom", style: "Late-Surger", color: "var(--crimson)" },
 ];
 
-const eras = [
+const eras: { key: EraKey; years: string; horses: string[] }[] = [
   {
-    name: "TTG",
+    key: "TTG",
     years: "1976 – 1978",
-    status: "Disponível",
-    desc: "O trio que definiu os anos 70 do turfe japonês: Tosho Boy, Ten Point e Green Grass, cujas iniciais formam o termo até hoje usado para descrever essa rivalidade histórica.",
     horses: ["Tosho Boy", "Ten Point", "Green Grass"],
   },
   {
-    name: "Oguri Boom",
+    key: "Oguri Boom",
     years: "1987 – 1990",
-    status: "Disponível",
-    desc: "Oguri Cap surgiu no interior (Kasamatsu, NAR) e explodiu ao chegar à JRA em 1988, criando o 'Oguri Boom' que popularizou o turfe japonês. Duelou com Tamamo Cross, Super Creek e Inari One antes de encerrar a carreira num Arima Kinen épico em 1990.",
     horses: ["Oguri Cap", "Tamamo Cross", "Super Creek", "Inari One"],
   },
   {
-    name: "BNW Generation",
+    key: "BNW Generation",
     years: "1992 – 1994",
-    status: "Disponível",
-    desc: "Biwa Hayahide, Narita Taishin e Winning Ticket — o trio que dividiu a Tríplice Coroa de 1993 entre si e protagonizou uma das rivalidades mais lembradas do turfe japonês.",
     horses: ["Biwa Hayahide", "Narita Taishin", "Winning Ticket"],
   },
   {
-    name: "Golden Generation",
+    key: "Golden Generation",
     years: "1995 – 1999",
-    status: "Disponível",
-    desc: "A geração nascida em 1995 que dominou os classicos de 1998 e é considerada, até hoje, a mais forte da história da JRA.",
     horses: [
       "Special Week",
       "El Condor Pasa",
@@ -127,19 +82,6 @@ const eras = [
       "King Halo",
       "Tsurumaru Tsuyoshi",
     ],
-  },
-];
-
-const steps = [
-  {
-    icon: <path d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4Z" />,
-    title: "Crie seu cavalo",
-    desc: "Escolha se será cavalo ou égua, dê um nome, defina o estilo de corrida e a época em que a história dele começa.",
-  },
-  {
-    icon: <path d="M4 21V3h2v18H4Zm4-2 12-7-12-7v14Z" />,
-    title: "Entre na pista",
-    desc: "Dispute as corridas oficiais da JRA e meça forças com as lendas da época que você escolheu.",
   },
 ];
 
@@ -155,9 +97,28 @@ const races = [
 --------------------------------------------------------- */
 
 export default function Home() {
+  const { t } = useI18n();
+  const sexes: { label: string; value: SexValue }[] = [
+    { label: t.common.male, value: "male" },
+    { label: t.common.female, value: "female" },
+  ];
+
+  const steps = [
+    {
+      icon: <path d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4Z" />,
+      title: t.home.howSection.step1Title,
+      desc: t.home.howSection.step1Desc,
+    },
+    {
+      icon: <path d="M4 21V3h2v18H4Zm4-2 12-7-12-7v14Z" />,
+      title: t.home.howSection.step2Title,
+      desc: t.home.howSection.step2Desc,
+    },
+  ];
+
   // Estado só para dar uma prévia da criação de cavalo no hero — não
   // conecta a nenhuma lógica de jogo real.
-  const [previewSex, setPreviewSex] = useState<"Cavalo" | "Égua">("Égua");
+  const [previewSex, setPreviewSex] = useState<SexValue>("female");
   const [previewName, setPreviewName] = useState("HARU NO KAZE");
   const [previewStyle, setPreviewStyle] = useState("Late-Surger");
   const [previewEraIndex, setPreviewEraIndex] = useState(3); // Golden Generation
@@ -204,16 +165,19 @@ export default function Home() {
             </span>
           </a>
           <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-[var(--muted)]">
-            <a href="#epocas" className="hover:text-[var(--text)] transition-colors">Épocas</a>
-            <a href="#como-jogar" className="hover:text-[var(--text)] transition-colors">Como jogar</a>
-            <a href="#provas" className="hover:text-[var(--text)] transition-colors">Grandes Provas</a>
+            <a href="#epocas" className="hover:text-[var(--text)] transition-colors">{t.nav.eras}</a>
+            <a href="#como-jogar" className="hover:text-[var(--text)] transition-colors">{t.nav.howToPlay}</a>
+            <a href="#provas" className="hover:text-[var(--text)] transition-colors">{t.nav.bigRaces}</a>
           </div>
-          <a
-            href="/create"
-            className="rounded bg-[var(--green)] text-[var(--bg)] px-3 sm:px-5 py-2 text-xs sm:text-sm font-bold tracking-wide shadow-[0_0_18px_rgba(22,193,114,0.45)] hover:brightness-110 transition shrink-0"
-          >
-            JOGAR AGORA
-          </a>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <LanguageSwitcher />
+            <a
+              href="/create"
+              className="rounded bg-[var(--green)] text-[var(--bg)] px-3 sm:px-5 py-2 text-xs sm:text-sm font-bold tracking-wide shadow-[0_0_18px_rgba(22,193,114,0.45)] hover:brightness-110 transition shrink-0"
+            >
+              {t.nav.playNow}
+            </a>
+          </div>
         </nav>
       </header>
 
@@ -242,15 +206,12 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-10 grid md:grid-cols-2 gap-10 items-center">
           <div>
             <h1 className="font-display text-5xl sm:text-6xl md:text-7xl leading-[0.95] tracking-wide uppercase">
-              Crie seu cavalo.
+              {t.home.hero.title1}
               <br />
-              <span className="text-[var(--green)]">Vença</span> a corrida.
+              <span className="text-[var(--green)]">{t.home.hero.titleGreen}</span> {t.home.hero.title3}
             </h1>
             <p className="mt-6 text-base sm:text-lg text-[var(--muted)] max-w-md">
-              Jogo de corrida 100% offline, direto no navegador. Escolha o
-              sexo, o nome, o estilo de corrida e a época do seu cavalo, e
-              dispute os Grandes Prêmios da JRA contra as lendas daquela
-              geração.
+              {t.home.hero.subtitle}
             </p>
             <div className="mt-9 flex flex-wrap gap-3 sm:gap-4">
               <a
@@ -258,17 +219,17 @@ export default function Home() {
                 href="/create"
                 className="rounded bg-[var(--green)] text-[var(--bg)] px-6 sm:px-8 py-3.5 sm:py-4 font-display text-base sm:text-lg tracking-wide uppercase shadow-[0_0_30px_rgba(22,193,114,0.5)] hover:brightness-110 transition"
               >
-                ▶ Jogar agora
+                {t.home.hero.playCta}
               </a>
               <a
                 href="#como-jogar"
                 className="rounded border-2 border-white/15 px-6 sm:px-8 py-3.5 sm:py-4 font-display text-base sm:text-lg tracking-wide uppercase hover:border-white/40 transition"
               >
-                Como funciona
+                {t.home.hero.howCta}
               </a>
             </div>
             <p className="mt-4 text-xs text-[var(--muted)] font-mono">
-              100% offline · Sem instalação · Sem cadastro
+              {t.home.hero.badge}
             </p>
           </div>
 
@@ -277,13 +238,13 @@ export default function Home() {
           <div className="relative">
             <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 sm:p-6 shadow-2xl">
               <div className="flex items-center justify-between text-xs font-mono uppercase tracking-widest text-[var(--muted)]">
-                <span>Criação de cavalo</span>
-                <span className="text-[var(--green)]">● prévia</span>
+                <span>{t.home.preview.title}</span>
+                <span className="text-[var(--green)]">{t.home.preview.previewTag}</span>
               </div>
 
               {/* sexo */}
               <div className="mt-5">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Sexo</p>
+                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.sex}</p>
                 <div className="flex gap-2">
                   {sexes.map((s) => (
                     <button
@@ -304,13 +265,13 @@ export default function Home() {
 
               {/* nome */}
               <div className="mt-4">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Nome</p>
+                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.name}</p>
                 <div className="rounded border border-white/10 bg-black/20 px-3 py-2 focus-within:border-[var(--green)]/60 transition-colors">
                   <input
                     value={previewName}
                     onChange={(e) => setPreviewName(e.target.value.toUpperCase().slice(0, 18))}
                     maxLength={18}
-                    placeholder="NOME DO CAVALO"
+                    placeholder={t.home.preview.namePlaceholder}
                     className="w-full bg-transparent font-display text-lg tracking-wide outline-none placeholder:text-[var(--muted)]/60 cursor-text"
                   />
                 </div>
@@ -318,7 +279,7 @@ export default function Home() {
 
               {/* estilo */}
               <div className="mt-4">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Estilo de corrida</p>
+                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.style}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {styles.map((s) => (
                     <button
@@ -339,16 +300,16 @@ export default function Home() {
 
               {/* época */}
               <div className="mt-4">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">Época</p>
+                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.era}</p>
                 <button
                   type="button"
                   onClick={() => setPreviewEraIndex((i) => (i + 1) % eras.length)}
                   className="w-full flex items-center justify-between rounded border border-[var(--gold)]/50 bg-[var(--gold)]/10 px-3 py-2 hover:border-[var(--gold)]/80 transition-colors cursor-pointer"
                 >
-                  <span className="text-sm font-semibold text-[var(--gold)]">{previewEra.name}</span>
+                  <span className="text-sm font-semibold text-[var(--gold)]">{previewEra.key}</span>
                   <span className="font-mono text-xs text-[var(--gold)]">{previewEra.years}</span>
                 </button>
-                <p className="mt-1.5 text-[10px] text-[var(--muted)]">Toque para trocar de época</p>
+                <p className="mt-1.5 text-[10px] text-[var(--muted)]">{t.home.preview.eraHint}</p>
               </div>
             </div>
             <div
@@ -372,35 +333,34 @@ export default function Home() {
         <div className="flex items-end justify-between flex-wrap gap-4 mb-10">
           <div>
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-              Criação de cavalo
+              {t.home.erasSection.eyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2">
-              Escolha sua época
+              {t.home.erasSection.title}
             </h2>
           </div>
           <p className="text-[var(--muted)] max-w-sm">
-            Cada época reúne os grandes nomes daquela geração, que servem de
-            referência e rivalidade para o cavalo que você criar.
+            {t.home.erasSection.description}
           </p>
         </div>
 
         {eras.map((era) => (
           <div
-            key={era.name}
+            key={era.key}
             className="rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-5 sm:p-8 mt-6 hover:border-[var(--gold)]/60 transition-colors"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-2xl sm:text-3xl tracking-wide uppercase text-[var(--gold)]">
-                  {era.name}
+                  {era.key}
                 </h3>
                 <p className="font-mono text-sm text-[var(--muted)] mt-1">{era.years}</p>
               </div>
               <span className="font-mono text-xs font-bold text-[var(--bg)] bg-[var(--gold)] rounded px-2.5 py-1 uppercase">
-                {era.status}
+                {t.common.status.available}
               </span>
             </div>
-            <p className="mt-4 text-[var(--muted)] max-w-2xl">{era.desc}</p>
+            <p className="mt-4 text-[var(--muted)] max-w-2xl">{t.eras[era.key].desc}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {era.horses.map((h) => (
                 <span
@@ -415,7 +375,7 @@ export default function Home() {
         ))}
 
         <p className="mt-6 text-sm text-[var(--muted)] font-mono">
-          Mais épocas serão adicionadas em atualizações futuras.
+          {t.home.erasSection.moreSoon}
         </p>
       </section>
 
@@ -423,42 +383,45 @@ export default function Home() {
       <section className="bg-[var(--bg-alt)] border-y border-white/5">
         <div className="mx-auto max-w-6xl px-6 py-24">
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-            Hall da fama
+            {t.home.hall.eyebrow}
           </span>
           <h2 className="font-display text-4xl md:text-5xl tracking-wide uppercase mt-2 mb-10">
-            Lendas de todas as eras
+            {t.home.hall.title}
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {legends.map((h) => (
-              <div
-                key={h.name}
-                className="group rounded-xl border border-white/10 bg-[var(--bg)] p-5 hover:border-white/30 transition-colors flex flex-col"
-              >
+            {legends.map((h) => {
+              const meta = t.legends[h.key];
+              return (
                 <div
-                  className="rounded-lg flex items-center justify-center text-center px-3 py-3 mb-4 h-24 shrink-0 transition-transform group-hover:scale-[1.02]"
-                  style={{
-                    background: `linear-gradient(135deg, ${h.color}22, transparent)`,
-                    border: `1px solid ${h.color}55`,
-                  }}
+                  key={h.key}
+                  className="group rounded-xl border border-white/10 bg-[var(--bg)] p-5 hover:border-white/30 transition-colors flex flex-col"
                 >
-                  <p
-                    className="font-display text-lg leading-tight tracking-wide line-clamp-2"
-                    style={{ color: h.color }}
+                  <div
+                    className="rounded-lg flex items-center justify-center text-center px-3 py-3 mb-4 h-24 shrink-0 transition-transform group-hover:scale-[1.02]"
+                    style={{
+                      background: `linear-gradient(135deg, ${h.color}22, transparent)`,
+                      border: `1px solid ${h.color}55`,
+                    }}
                   >
-                    “{h.nickname}”
+                    <p
+                      className="font-display text-lg leading-tight tracking-wide line-clamp-2"
+                      style={{ color: h.color }}
+                    >
+                      “{meta.nickname}”
+                    </p>
+                  </div>
+                  <p className="font-display text-lg tracking-wide">{h.key}</p>
+                  <div className="mt-1 flex items-center gap-2 text-xs">
+                    <span className="text-[var(--muted)]">{h.style}</span>
+                    <span className="text-[var(--muted)]/40">·</span>
+                    <span className="font-mono text-[var(--muted)]">{h.era}</span>
+                  </div>
+                  <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
+                    {meta.achievement}
                   </p>
                 </div>
-                <p className="font-display text-lg tracking-wide">{h.name}</p>
-                <div className="mt-1 flex items-center gap-2 text-xs">
-                  <span className="text-[var(--muted)]">{h.style}</span>
-                  <span className="text-[var(--muted)]/40">·</span>
-                  <span className="font-mono text-[var(--muted)]">{h.era}</span>
-                </div>
-                <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
-                  {h.achievement}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -466,10 +429,10 @@ export default function Home() {
       {/* COMO JOGAR */}
       <section id="como-jogar" className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
         <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-          Guia rápido
+          {t.home.howSection.eyebrow}
         </span>
         <h2 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2 mb-12">
-          Como jogar
+          {t.home.howSection.title}
         </h2>
         <div className="grid md:grid-cols-2 gap-8">
           {steps.map((s, i) => (
@@ -496,10 +459,10 @@ export default function Home() {
       <section id="provas" className="bg-[var(--bg-alt)] border-y border-white/5">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-            Calendário oficial
+            {t.home.racesSection.eyebrow}
           </span>
           <h2 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2 mb-10">
-            Grandes Provas
+            {t.home.racesSection.title}
           </h2>
           <div className="grid sm:grid-cols-2 gap-5">
             {races.map((r) => (
@@ -532,18 +495,16 @@ export default function Home() {
         />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24 text-center">
           <h2 className="font-display text-3xl sm:text-4xl md:text-6xl tracking-wide uppercase">
-            A largada é agora
+            {t.home.finalCta.title}
           </h2>
           <p className="mt-4 text-[var(--muted)] max-w-md mx-auto">
-            Escolha o sexo, o nome, o estilo e a época do seu cavalo, e entre
-            na pista em menos de dois minutos. 100% offline, direto no
-            navegador.
+            {t.home.finalCta.desc}
           </p>
           <a
             href="/create"
             className="inline-block mt-8 rounded bg-[var(--green)] text-[var(--bg)] px-8 sm:px-10 py-3.5 sm:py-4 font-display text-lg sm:text-xl tracking-wide uppercase shadow-[0_0_30px_rgba(22,193,114,0.5)] hover:brightness-110 transition"
           >
-            ▶ Jogar agora
+            {t.home.finalCta.cta}
           </a>
         </div>
       </section>
@@ -551,7 +512,7 @@ export default function Home() {
       {/* FOOTER */}
       <footer className="border-t border-white/5">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--muted)] text-center sm:text-left">
-          <span>© 2026 Umayon Brasil. Projeto de fã, sem afiliação com a JRA.</span>
+          <span>{t.home.footer.copyright}</span>
           <div className="flex gap-6">
             <a href="https://x.com/UmayonBrasil" target="_blank" className="hover:text-[var(--text)] transition-colors">Twitter (X)</a>
           </div>
