@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>UmaProject · v1.1.0 · Patch Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0A0C10;
+    --bg-alt: #12161D;
+    --green: #16C172;
+    --gold: #FFC542;
+    --crimson: #FF4D5E;
+    --blue: #3FA9F5;
+    --text: #F3F6FA;
+    --muted: #8890A0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #05070A;
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 1600px;
+    background: var(--bg);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(22, 193, 114, 0.15), 0 20px 60px rgba(0, 0, 0, 0.6);
+    position: relative;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--green) 0%, var(--gold) 50%, var(--crimson) 100%);
+  }
+  header {
+    padding: 48px 56px 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: linear-gradient(180deg, rgba(22, 193, 114, 0.08) 0%, transparent 100%);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 40px;
+  }
+  .header-left { min-width: 0; }
+  .header-right { text-align: right; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 18px rgba(22, 193, 114, 0.6);
+  }
+  .brand-mark span {
+    font-family: 'Anton', sans-serif;
+    color: var(--bg);
+    font-size: 18px;
+  }
+  .brand-name {
+    font-family: 'Anton', sans-serif;
+    font-size: 24px;
+    letter-spacing: 0.05em;
+  }
+  .brand-name em {
+    color: var(--green);
+    font-style: normal;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Anton', sans-serif;
+    font-size: 120px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    margin-bottom: 12px;
+    color: var(--gold);
+  }
+  .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  main {
+    padding: 40px 56px 56px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+  section {
+    background: var(--bg-alt);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 28px 32px;
+    position: relative;
+  }
+  section.new-features { border-color: rgba(22, 193, 114, 0.25); }
+  section.visual { border-color: rgba(63, 169, 245, 0.25); }
+  section.engine { border-color: rgba(255, 197, 66, 0.25); }
+  section.content { border-color: rgba(255, 77, 94, 0.25); }
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .section-icon {
+    font-family: 'Anton', sans-serif;
+    font-size: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .new-features .section-icon {
+    background: rgba(22, 193, 114, 0.15);
+    color: var(--green);
+    box-shadow: 0 0 20px rgba(22, 193, 114, 0.25);
+  }
+  .visual .section-icon {
+    background: rgba(63, 169, 245, 0.15);
+    color: var(--blue);
+    box-shadow: 0 0 20px rgba(63, 169, 245, 0.25);
+  }
+  .engine .section-icon {
+    background: rgba(255, 197, 66, 0.15);
+    color: var(--gold);
+    box-shadow: 0 0 20px rgba(255, 197, 66, 0.25);
+  }
+  .content .section-icon {
+    background: rgba(255, 77, 94, 0.15);
+    color: var(--crimson);
+    box-shadow: 0 0 20px rgba(255, 77, 94, 0.25);
+  }
+  .section-title {
+    font-family: 'Anton', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .items {
+    display: grid;
+    gap: 18px;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .item-marker {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 8px;
+    margin-left: 8px;
+  }
+  .new-features .item-marker { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .visual .item-marker { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+  .engine .item-marker { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .content .item-marker { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
+  .item-body strong {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 0.02em;
+  }
+  .item-body p {
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .item-body code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+    background: rgba(255, 197, 66, 0.08);
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  footer {
+    padding: 24px 56px 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.2);
+  }
+  .download-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    background: var(--green);
+    color: var(--bg);
+    font-family: 'Anton', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(22, 193, 114, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .download-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+  }
+  .download-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+    transform: none;
+  }
+  .download-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+  .foot-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .foot-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    padding: 4px 10px;
+    border: 1px solid rgba(22, 193, 114, 0.4);
+    border-radius: 4px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <header>
+    <div class="header-left">
+      <div class="brand">
+        <div class="brand-mark"><span>馬</span></div>
+        <div class="brand-name">UMA<em>PROJECT</em></div>
+      </div>
+      <div class="eyebrow">Patch Notes</div>
+      <div class="subtitle">Atualização · Agosto 2026</div>
+    </div>
+    <div class="header-right">
+      <h1>v1.1.0</h1>
+    </div>
+  </header>
+
+  <main>
+    <section class="new-features">
+      <div class="section-head">
+        <div class="section-icon">✦</div>
+        <div class="section-title">Novas funcionalidades</div>
+      </div>
+      <div class="items">
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Era Oguri Boom (1987 – 1990)</strong>
+            <p>10 corridas históricas do surgimento de Oguri Cap em Kasamatsu até seu último Arima Kinen. Rivais reais do período: Tamamo Cross, Super Creek, Inari One, Pay The Butler, Horlicks e mais.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Sistema de rivalidade aprimorado</strong>
+            <p>Rival em destaque agora tem peso equivalente ao jogador em qualquer fase da carreira. Cavalos icônicos ganham peso elevado via <code>starHorses</code> mesmo sem serem o rival principal.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Persistência de carreira</strong>
+            <p>Progresso salvo automaticamente no navegador após cada corrida. Feche a aba e volte quando quiser — retoma exatamente de onde parou.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Botão &laquo;Abandonar carreira&raquo;</strong>
+            <p>Desistir a qualquer momento com modal de confirmação. Ideal para recomeçar com outro estilo ou outra era sem esperar o fim da campanha.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Foto de carreira em canvas</strong>
+            <p>Snapshot gerado ao terminar a carreira com nome, era, estatísticas e títulos. Disponível para download em JPG e compartilhamento.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="visual">
+      <div class="section-head">
+        <div class="section-icon">◆</div>
+        <div class="section-title">Melhorias visuais</div>
+      </div>
+      <div class="items">
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Animações CSS completas</strong>
+            <p>Shimmer de progresso, scroll de pista, glow do jogador e rival, bob do cavalo, countdown pop, milestone slide, toast de ultrapassagem, flash de posição, confetti e victory burst.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Leaderboard adaptativo</strong>
+            <p>Altura das linhas calculada dinamicamente a partir da viewport para que campos grandes (até 10 corredores) caibam sem scroll em notebooks e celulares.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Countdown e roleta de largada</strong>
+            <p>Contagem regressiva animada antes de cada largada e roleta de sorteio do rival em destaque com flash dourado ao revelar.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="engine">
+      <div class="section-head">
+        <div class="section-icon">▲</div>
+        <div class="section-title">Balanceamento da engine</div>
+      </div>
+      <div class="items">
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Curvas de estilo rebalanceadas</strong>
+            <p>Front-Runner perde ~8 pts e End-Closer ganha ~20 pts nos últimos 10% da corrida, criando finais mais dramáticos e reviravoltas na reta final.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Bônus de distância por estilo</strong>
+            <p><code>styleWeightBonus</code> ajustado com bônus reais: End-Closer performa melhor em provas longas, Front-Runner brilha em sprints, Pace-Chaser é versátil no meio de campo.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Finais mais apertados</strong>
+            <p><code>finalProgress</code> comprimido via <code>pow(rank-1, 0.9) * 0.010</code>. Ultrapassagens acontecem até os últimos segundos da prova.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content">
+      <div class="section-head">
+        <div class="section-icon">★</div>
+        <div class="section-title">Conteúdo das corridas</div>
+      </div>
+      <div class="items">
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Campos históricos verificados</strong>
+            <p>Eras TTG (1976 – 1978) e BNW Generation (1992 – 1994) agora com participantes reais verificados via JBIS e Wikipedia em cada uma das provas.</p>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-marker"></div>
+          <div class="item-body">
+            <strong>Era Oguri Boom completa</strong>
+            <p>Todas as 10 corridas com hipódromo real: Junior Champion (NAR), Pegasus Stakes (estreia JRA), Mainichi Okan, Japan Cup 1988, Arima Kinen 1988, Takarazuka Kinen 89, Tenno Sho Outono, Mile Championship, Japan Cup 1989 e Arima Kinen 1990.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-text">UmaProject · 2026-08-09</div>
+    <div class="foot-tag">v1.1.0</div>
+  </footer>
+</div>
+
+<button id="downloadBtn" class="download-btn" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" y1="15" x2="12" y2="3" />
+  </svg>
+  <span id="downloadLabel">Baixar PNG</span>
+</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  const btn = document.getElementById('downloadBtn');
+  const label = document.getElementById('downloadLabel');
+  const card = document.querySelector('.card');
+
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    label.textContent = 'Gerando...';
+    btn.style.display = 'none';
+    try {
+      await document.fonts.ready;
+      const canvas = await html2canvas(card, {
+        backgroundColor: '#05070A',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+      });
+      const link = document.createElement('a');
+      link.download = 'umaproject-patch-v1.1.0.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao gerar imagem: ' + err.message);
+    } finally {
+      btn.style.display = 'inline-flex';
+      btn.disabled = false;
+      label.textContent = 'Baixar PNG';
+    }
+  });
+</script>
+</body>
+</html>
