@@ -26,6 +26,19 @@ body {
 }
 
 /* ============================================================
+   CREATE FX — micro-animações da tela de criar cavalo.
+   ============================================================ */
+
+@keyframes create-fade-in-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.create-fade-in-up {
+  animation: create-fade-in-up 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================
    RACE FX — animações usadas na tela de corrida.
    Tudo aqui é puramente visual / cosmético.
    ============================================================ */
@@ -46,13 +59,13 @@ body {
 }
 
 @keyframes race-pulse-glow {
-  0%, 100% { box-shadow: 0 0 12px rgba(22,193,114,0.4), 0 0 24px rgba(22,193,114,0.2); }
-  50% { box-shadow: 0 0 24px rgba(22,193,114,0.9), 0 0 48px rgba(22,193,114,0.55); }
+  0%, 100% { box-shadow: 0 0 10px rgba(15,138,74,0.35), 0 0 20px rgba(15,138,74,0.15); }
+  50% { box-shadow: 0 0 20px rgba(15,138,74,0.7), 0 0 40px rgba(15,138,74,0.4); }
 }
 
 @keyframes race-pulse-gold {
-  0%, 100% { box-shadow: 0 0 12px rgba(255,197,66,0.4), 0 0 24px rgba(255,197,66,0.2); }
-  50% { box-shadow: 0 0 26px rgba(255,197,66,0.95), 0 0 52px rgba(255,197,66,0.6); }
+  0%, 100% { box-shadow: 0 0 10px rgba(184,131,15,0.35), 0 0 20px rgba(184,131,15,0.15); }
+  50% { box-shadow: 0 0 22px rgba(184,131,15,0.7), 0 0 44px rgba(184,131,15,0.45); }
 }
 
 @keyframes race-countdown-pop {
@@ -150,10 +163,10 @@ body {
   background-image:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.04) 0 40px,
+      rgba(27, 23, 18, 0.06) 0 40px,
       transparent 40px 80px
     ),
-    radial-gradient(ellipse at 50% 100%, rgba(22,193,114,0.08), transparent 60%);
+    radial-gradient(ellipse at 50% 100%, rgba(15,138,74,0.08), transparent 60%);
   background-size: 200px 100%, 100% 100%;
   animation: race-track-scroll 1.4s linear infinite;
 }
@@ -231,19 +244,140 @@ body {
   left: 0;
   right: 0;
   height: 40px;
-  background: linear-gradient(to bottom, transparent, rgba(22,193,114,0.15), transparent);
+  background: linear-gradient(to bottom, transparent, rgba(15,138,74,0.18), transparent);
   animation: race-scanline 2.6s linear infinite;
   pointer-events: none;
-  mix-blend-mode: screen;
+  mix-blend-mode: multiply;
 }
 
-/* Finishing line pattern (xadrez) */
+/* Finishing line pattern (xadrez preto/branco) */
 .race-finish-line-pattern {
   background-image:
-    linear-gradient(45deg, #fff 25%, transparent 25%),
-    linear-gradient(-45deg, #fff 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #fff 75%),
-    linear-gradient(-45deg, transparent 75%, #fff 75%);
+    linear-gradient(45deg, #1B1712 25%, transparent 25%),
+    linear-gradient(-45deg, #1B1712 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1B1712 75%),
+    linear-gradient(-45deg, transparent 75%, #1B1712 75%);
+  background-color: #FFFFFF;
   background-size: 10px 10px;
   background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+/* ============================================================
+   RACE FX v2 — melhorias visuais adicionais
+   ============================================================ */
+
+@keyframes race-title-underline {
+  0% { transform: scaleX(0); transform-origin: left; }
+  100% { transform: scaleX(1); transform-origin: left; }
+}
+
+.race-title-underline {
+  animation: race-title-underline 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes race-rank-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+.race-rank-pop {
+  animation: race-rank-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes race-gate-drop {
+  0% { transform: translateY(0); opacity: 1; }
+  85% { transform: translateY(-8px); opacity: 1; }
+  100% { transform: translateY(-100%); opacity: 0; }
+}
+
+.race-gate-drop {
+  animation: race-gate-drop 500ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+/* Divisores de lanes (linhas horizontais estilo pista de tartan) */
+.race-lane-dividers {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0,
+    transparent calc(var(--row-h, 40px) - 1px),
+    rgba(27, 23, 18, 0.06) calc(var(--row-h, 40px) - 1px),
+    rgba(27, 23, 18, 0.06) var(--row-h, 40px)
+  );
+}
+
+/* Marcadores de distância no fundo (quartos de pista) */
+.race-distance-marks {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(25% - 1px),
+    rgba(27, 23, 18, 0.08) calc(25% - 1px),
+    rgba(27, 23, 18, 0.08) 25%
+  );
+}
+
+@keyframes race-tag-shine {
+  0%, 100% { transform: translateX(-100%); }
+  50%, 60% { transform: translateX(200%); }
+}
+
+.race-tag-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: race-tag-shine 3.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes race-hero-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.race-hero-in {
+  animation: race-hero-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes race-live-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.85; }
+}
+
+.race-live-dot {
+  animation: race-live-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes race-flag-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+.race-flag-sway {
+  animation: race-flag-sway 2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+/* Padrão de tartan mais rico para o fundo da pista */
+.race-track-tartan {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 138, 74, 0.05) 0 2px,
+      transparent 2px 60px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(184, 131, 15, 0.03) 0%,
+      transparent 30%,
+      transparent 70%,
+      rgba(15, 138, 74, 0.04) 100%
+    );
 }

@@ -1097,12 +1097,12 @@ const ROW_H_MAX = 68;
 const ROW_H_MIN = 26;
 
 const CONFETTI_COLORS = [
-  "#16C172",
-  "#FFC542",
-  "#FF4D5E",
-  "#3FA9F5",
-  "#F3F6FA",
-  "#B78CFF",
+  "#0F8A4A",
+  "#B8830F",
+  "#B23A3A",
+  "#2A6FB0",
+  "#1B1712",
+  "#7A5AB8",
 ];
 
 /** Amostragem ponderada sem reposição (Plackett-Luce) para decidir a
@@ -1206,12 +1206,9 @@ export default function Corridas() {
     };
   }, []);
 
-  // Avisa o navegador (e extensões como o Dark Reader) que esta página já
-  // é nativamente escura, pra elas não tentarem "escurecer" de novo por
-  // cima e estragarem as cores/glows do design.
   useEffect(() => {
     const prev = document.documentElement.style.colorScheme;
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.style.colorScheme = "light";
     return () => {
       document.documentElement.style.colorScheme = prev;
     };
@@ -1241,8 +1238,8 @@ export default function Corridas() {
 
   if (!horse || phase === "loading") {
     return (
-      <div className={`${display.variable} ${body.variable} ${mono.variable} font-body min-h-screen bg-[var(--bg,#0A0C10)] text-[var(--text,#F3F6FA)] flex items-center justify-center`}>
-        <p className="font-mono text-sm text-[var(--muted,#8890A0)]">{t.race.loading}</p>
+      <div className={`${display.variable} ${body.variable} ${mono.variable} font-body min-h-screen bg-[var(--bg,#F4EEE0)] text-[var(--text,#1B1712)] flex items-center justify-center`}>
+        <p className="font-mono text-sm text-[var(--muted,#6C6355)]">{t.race.loading}</p>
       </div>
     );
   }
@@ -1864,50 +1861,84 @@ export default function Corridas() {
 
 
   function CalendarSidebar() {
+    const completed = Math.min(history.length, calendar.length);
+    const totalPct = Math.round((completed / calendar.length) * 100);
     return (
-      <aside className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 h-fit lg:sticky lg:top-6">
-        <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4">
-          {t.race.calendarSidebar}
-        </p>
-        <div className="space-y-2">
+      <aside className="rounded-sm border border-[var(--line)] bg-[var(--bg-alt)] p-6 h-fit lg:sticky lg:top-6 shadow-[0_2px_10px_rgba(27,23,18,0.05)]">
+        <div className="flex items-center justify-between mb-2">
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+            {t.race.calendarSidebar}
+          </p>
+          <span className="font-mono text-[10px] tabular-nums text-[var(--muted)]">
+            {completed}/{calendar.length}
+          </span>
+        </div>
+        {/* barra de progresso da carreira */}
+        <div className="h-1 rounded-full bg-[var(--bg)] border border-[var(--line)] overflow-hidden mb-5">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[var(--green)] to-[var(--gold)] transition-all duration-500"
+            style={{ width: `${totalPct}%` }}
+          />
+        </div>
+        <div className="relative space-y-1.5">
+          {/* trilha vertical do timeline */}
+          <div className="absolute left-3 top-2 bottom-2 w-px bg-[var(--line)] pointer-events-none" />
           {calendar.map((r, i) => {
             const isPast = i < history.length;
             const isCurrent = !isPast && i === raceIndex && phase !== "career";
             const result = isPast ? history[i] : undefined;
+            const isWin = result?.position === 1;
             return (
               <div
                 key={`${r.name}-${r.year}`}
-                className={`flex items-center justify-between rounded border px-3 py-2 text-sm transition-colors ${
+                className={`relative flex items-center justify-between rounded-sm border pl-8 pr-3 py-2.5 text-sm transition-all ${
                   isCurrent
-                    ? "border-[var(--green)]/60 bg-[var(--green)]/10"
+                    ? "border-[var(--green)] bg-[var(--green)]/[0.08] shadow-[0_0_0_1px_rgba(15,138,74,0.25)]"
                     : isPast
-                    ? "border-white/10 bg-black/10"
-                    : "border-white/5 opacity-50"
+                    ? isWin
+                      ? "border-[var(--gold)]/40 bg-[var(--gold)]/[0.05]"
+                      : "border-[var(--line)] bg-[var(--bg)]"
+                    : "border-[var(--line)] opacity-50"
                 }`}
               >
+                {/* bolinha do timeline */}
+                <span
+                  className={`absolute left-[7px] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full border-2 z-10 ${
+                    isCurrent
+                      ? "bg-[var(--green)] border-[var(--green)] ring-2 ring-[var(--green)]/25"
+                      : isPast
+                      ? isWin
+                        ? "bg-[var(--gold)] border-[var(--gold)]"
+                        : "bg-[var(--muted)] border-[var(--muted)]"
+                      : "bg-[var(--bg-alt)] border-[var(--line-strong)]"
+                  }`}
+                />
+                {isCurrent && (
+                  <span className="absolute left-[7px] top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-[var(--green)] animate-ping opacity-60" />
+                )}
                 <div className="min-w-0">
                   <p
-                    className={`font-semibold truncate ${
-                      isCurrent ? "text-[var(--green)]" : "text-[var(--text)]"
+                    className={`font-display uppercase tracking-wide truncate text-base ${
+                      isCurrent ? "text-[var(--green)]" : isWin ? "text-[var(--gold)]" : "text-[var(--text)]"
                     }`}
                   >
                     {r.name}
                   </p>
-                  <p className="font-mono text-[10px] text-[var(--muted)]">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--muted)] mt-0.5">
                     {r.tag} · {r.year}
                   </p>
                 </div>
                 {result && (
                   <span
-                    className={`shrink-0 ml-2 font-mono text-xs font-bold ${
-                      result.position === 1 ? "text-[var(--gold)]" : "text-[var(--muted)]"
+                    className={`shrink-0 ml-2 font-mono text-xs font-bold tabular-nums ${
+                      isWin ? "text-[var(--gold)]" : "text-[var(--muted)]"
                     }`}
                   >
-                    {result.position}º
+                    {isWin ? "🏆" : `${result.position}º`}
                   </span>
                 )}
                 {isCurrent && (
-                  <span className="shrink-0 ml-2 font-mono text-xs text-[var(--green)]">{t.race.now}</span>
+                  <span className="shrink-0 ml-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--green)] font-bold">{t.race.now}</span>
                 )}
                 {!isPast && !isCurrent && (
                   <span className="shrink-0 ml-2 text-xs text-[var(--muted)]">🔒</span>
@@ -1939,40 +1970,50 @@ export default function Corridas() {
 
     return (
       <div
-        className="relative overflow-hidden rounded-lg"
-        style={{ height: count * rowH + 4 }}
+        className="relative overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)]/40"
+        style={{ height: count * rowH + 4, ["--row-h" as string]: `${rowH}px` }}
       >
+        {/* divisores horizontais de lanes (visível sempre pra dar textura de pista) */}
+        <div className="absolute inset-0 race-lane-dividers pointer-events-none" />
+        {/* marcadores verticais de 25/50/75% da pista */}
+        <div className="absolute inset-0 race-distance-marks pointer-events-none opacity-70" />
         {/* fundo animado de pista */}
         {isRacing && (
           <>
-            <div className="absolute inset-0 race-track-bg opacity-70 pointer-events-none" />
+            <div className="absolute inset-0 race-track-bg opacity-60 pointer-events-none" />
+            <div className="absolute inset-0 race-track-tartan pointer-events-none" />
             <div className="race-scanline" style={{ top: "10%" }} />
           </>
         )}
 
-        {/* linha de chegada — visível SEMPRE, mas pulsa durante a corrida */}
+        {/* linha de chegada — bandeirinha xadrez com mastros verdes topo/base
+            z-10 para ficar POR CIMA da barra colorida e da lane (que renderizam
+            depois no DOM mas ficam no z-auto). Emojis dos cavalos usam z-20
+            e ficam por cima da bandeira. */}
         <div
-          className={`absolute top-0 bottom-0 pointer-events-none ${
+          className={`absolute pointer-events-none z-10 transition-opacity duration-700 ${
             isRacing ? "race-finish-line-blink" : ""
           }`}
-          style={{ right: 6, width: 8 }}
+          style={{ right: 12, top: 4, bottom: 4, width: 20, opacity: phase === "result" ? 0.35 : 1 }}
         >
-          <div className="w-full h-full race-finish-line-pattern opacity-70" />
+          <div className="absolute -top-1 left-0 right-0 h-1.5 rounded-t bg-[var(--green)] shadow-[0_1px_4px_rgba(15,138,74,0.55)]" />
+          <div className="absolute -bottom-1 left-0 right-0 h-1.5 rounded-b bg-[var(--green)] shadow-[0_-1px_4px_rgba(15,138,74,0.55)]" />
+          <div className="absolute inset-y-0 left-0 right-0 race-finish-line-pattern rounded-[2px] shadow-[0_0_0_1px_rgba(27,23,18,0.15)]" />
         </div>
 
         {liveOrder.map((e, idx) => {
           const progress = progressMap[e.id] ?? 0;
           const pct = Math.max(4, progress * 100);
           const rowColor = e.isPlayer
-            ? "border-[var(--green)]/60 bg-[var(--green)]/10"
+            ? "border-[var(--green)] bg-[var(--green)]/[0.06]"
             : e.isRival
-            ? "border-[var(--gold)]/50 bg-[var(--gold)]/[0.06]"
-            : "border-white/10 bg-black/20";
+            ? "border-[var(--gold)]/60 bg-[var(--gold)]/[0.05]"
+            : "border-[var(--line)] bg-[var(--bg-alt)]";
           const barGradient = e.isPlayer
-            ? "linear-gradient(90deg, #0e8a52, #16C172 55%, #7BFFC2)"
+            ? "linear-gradient(90deg, #0a6335, #0F8A4A 55%, #34C97A)"
             : e.isRival
-            ? "linear-gradient(90deg, #8a6300, #FFC542 55%, #FFE9A0)"
-            : "linear-gradient(90deg, rgba(255,255,255,0.25), rgba(255,255,255,0.55))";
+            ? "linear-gradient(90deg, #7A5606, #B8830F 55%, #E0A82D)"
+            : "linear-gradient(90deg, rgba(27,23,18,0.35), rgba(27,23,18,0.6))";
           const glowClass = e.isPlayer
             ? "race-lane-glow-player"
             : e.isRival
@@ -1986,10 +2027,10 @@ export default function Corridas() {
           const emoji = e.isPlayer ? "🏇" : e.isRival ? "🐎" : "🐴";
           const posClass =
             idx === 0
-              ? "border-[var(--gold)]/70 text-[var(--gold)]"
+              ? "border-[var(--gold)] text-[var(--gold)]"
               : idx === 1
-              ? "border-white/40"
-              : "border-white/15 text-[var(--muted)]";
+              ? "border-[var(--line-strong)] text-[var(--text)]"
+              : "border-[var(--line)] text-[var(--muted)]";
 
           if (compact) {
             // Lane compacta de linha única: [pos] [nome] [barra + runner]
@@ -2015,7 +2056,7 @@ export default function Corridas() {
                   {e.name}
                 </span>
                 <div
-                  className="relative flex-1 rounded-full bg-black/40 border border-white/5 overflow-visible"
+                  className="relative flex-1 rounded-full bg-[var(--bg)] border border-[var(--line)] overflow-visible"
                   style={{ height: barH }}
                 >
                   <div
@@ -2029,9 +2070,9 @@ export default function Corridas() {
                     {isRacing && <div className="absolute inset-0 race-shimmer-bar" />}
                   </div>
                   <div
-                    className="absolute top-1/2"
+                    className="absolute top-1/2 z-20"
                     style={{
-                      left: `${pct}%`,
+                      left: `min(${pct}%, calc(100% - 16px))`,
                       transition: "left 100ms linear",
                       transform: "translate(-50%, -50%)",
                     }}
@@ -2042,10 +2083,10 @@ export default function Corridas() {
                       }`}
                       style={{
                         filter: e.isPlayer
-                          ? "drop-shadow(0 0 5px rgba(22,193,114,0.9))"
+                          ? "drop-shadow(0 0 5px rgba(15,138,74,0.6))"
                           : e.isRival
-                          ? "drop-shadow(0 0 5px rgba(255,197,66,0.9))"
-                          : "drop-shadow(0 0 2px rgba(255,255,255,0.4))",
+                          ? "drop-shadow(0 0 5px rgba(184,131,15,0.6))"
+                          : "drop-shadow(0 1px 2px rgba(27,23,18,0.35))",
                       }}
                     >
                       {emoji}
@@ -2093,8 +2134,8 @@ export default function Corridas() {
               </div>
 
               {/* pista/lane com barra de progresso + emoji correndo na ponta */}
-              <div className="relative h-3.5 rounded-full bg-black/40 overflow-visible ml-8 border border-white/5">
-                {/* barra colorida */}
+              <div className="relative h-3.5 rounded-full bg-[var(--bg)] overflow-visible ml-8 border border-[var(--line)]">
+                {/* barra colorida — vai até 100%; a bandeira xadrez fica por cima com z-10 */}
                 <div
                   className={`absolute inset-y-0 left-0 rounded-full overflow-hidden ${glowClass}`}
                   style={{
@@ -2115,21 +2156,21 @@ export default function Corridas() {
                       width: "12%",
                       background: `linear-gradient(90deg, transparent, ${
                         e.isPlayer
-                          ? "rgba(123,255,194,0.55)"
+                          ? "rgba(52,201,122,0.5)"
                           : e.isRival
-                          ? "rgba(255,233,160,0.55)"
-                          : "rgba(255,255,255,0.35)"
+                          ? "rgba(224,168,45,0.5)"
+                          : "rgba(27,23,18,0.25)"
                       })`,
                       filter: "blur(3px)",
                     }}
                   />
                 )}
 
-                {/* runner (emoji do cavalo) */}
+                {/* runner (emoji do cavalo) — z-20 pra ficar por cima da bandeira (z-10) */}
                 <div
-                  className="absolute top-1/2"
+                  className="absolute top-1/2 z-20"
                   style={{
-                    left: `${pct}%`,
+                    left: `min(${pct}%, calc(100% - 16px))`,
                     transition: "left 100ms linear",
                     transform: "translate(-50%, -50%)",
                   }}
@@ -2140,10 +2181,10 @@ export default function Corridas() {
                     }`}
                     style={{
                       filter: e.isPlayer
-                        ? "drop-shadow(0 0 6px rgba(22,193,114,0.9))"
+                        ? "drop-shadow(0 0 6px rgba(15,138,74,0.6))"
                         : e.isRival
-                        ? "drop-shadow(0 0 6px rgba(255,197,66,0.9))"
-                        : "drop-shadow(0 0 3px rgba(255,255,255,0.4))",
+                        ? "drop-shadow(0 0 6px rgba(184,131,15,0.6))"
+                        : "drop-shadow(0 1px 3px rgba(27,23,18,0.35))",
                     }}
                   >
                     {emoji}
@@ -2161,20 +2202,20 @@ export default function Corridas() {
     if (phase !== "countdown" || countdownNum == null) return null;
     const isGo = countdownNum === "GO";
     return (
-      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm">
+      <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[var(--text)]/55 backdrop-blur-sm">
         <div className="relative">
           <div
             key={String(countdownNum)}
             className={
               isGo
                 ? "race-countdown-go font-display text-[9rem] sm:text-[13rem] leading-none tracking-wider text-[var(--green)]"
-                : "race-countdown-num font-display text-[10rem] sm:text-[15rem] leading-none tracking-wider text-[var(--text)]"
+                : "race-countdown-num font-display text-[10rem] sm:text-[15rem] leading-none tracking-wider text-white"
             }
             style={{
               textShadow: isGo
-                ? "0 0 40px rgba(22,193,114,1), 0 0 80px rgba(22,193,114,0.7)"
-                : "0 0 30px rgba(255,197,66,0.9), 0 0 60px rgba(255,197,66,0.55)",
-              WebkitTextStroke: isGo ? "3px rgba(22,193,114,0.5)" : "2px rgba(255,197,66,0.6)",
+                ? "0 0 40px rgba(15,138,74,0.95), 0 0 80px rgba(15,138,74,0.55)"
+                : "0 0 30px rgba(184,131,15,0.9), 0 0 60px rgba(184,131,15,0.5)",
+              WebkitTextStroke: isGo ? "3px rgba(15,138,74,0.5)" : "2px rgba(184,131,15,0.55)",
             }}
           >
             {countdownNum}
@@ -2184,7 +2225,7 @@ export default function Corridas() {
               className="absolute inset-0 rounded-full race-victory-burst"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(22,193,114,0.55), transparent 60%)",
+                  "radial-gradient(circle, rgba(15,138,74,0.55), transparent 60%)",
                 width: "40vmin",
                 height: "40vmin",
                 left: "50%",
@@ -2240,15 +2281,17 @@ export default function Corridas() {
       className={`${display.variable} ${body.variable} ${mono.variable} font-body min-h-screen bg-[var(--bg)] text-[var(--text)]`}
       style={
         {
-          colorScheme: "dark",
-          "--bg": "#0A0C10",
-          "--bg-alt": "#12161D",
-          "--green": "#16C172",
-          "--gold": "#FFC542",
-          "--crimson": "#FF4D5E",
-          "--blue": "#3FA9F5",
-          "--text": "#F3F6FA",
-          "--muted": "#8890A0",
+          colorScheme: "light",
+          "--bg": "#F4EEE0",
+          "--bg-alt": "#FFFFFF",
+          "--green": "#0F8A4A",
+          "--gold": "#B8830F",
+          "--crimson": "#B23A3A",
+          "--blue": "#2A6FB0",
+          "--text": "#1B1712",
+          "--muted": "#6C6355",
+          "--line": "rgba(27,23,18,0.10)",
+          "--line-strong": "rgba(27,23,18,0.22)",
         } as React.CSSProperties
       }
     >
@@ -2257,18 +2300,15 @@ export default function Corridas() {
       <ConfettiLayer />
 
       {/* NAV */}
-      <header className="w-full border-b border-white/5">
-        <nav className="mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6 py-3 sm:py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="h-8 w-8 rounded bg-[var(--green)] flex items-center justify-center shadow-[0_0_14px_rgba(22,193,114,0.6)] shrink-0">
-              <span className="font-display text-[var(--bg)] text-sm">馬</span>
-            </span>
-            <span className="font-display text-lg sm:text-xl tracking-wide">
-              UMA<span className="text-[var(--green)]">PROJECT</span>
+      <header className="relative z-50 w-full bg-[var(--bg)]/80 backdrop-blur border-b border-[var(--line)]">
+        <nav className="mx-auto max-w-5xl flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-4 sm:py-5">
+          <Link href="/" aria-label="UmaProject" className="shrink-0">
+            <span className="font-display text-xl sm:text-2xl tracking-[0.02em] leading-none text-[var(--text)]">
+              UMAPROJECT
             </span>
           </Link>
           {phase !== "career" && (
-            <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--muted)]">
+            <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.2em] text-[var(--muted)] ml-2 sm:ml-4">
               {format(t.race.raceProgress, {
                 i: raceIndex + 1,
                 n: calendar.length,
@@ -2276,13 +2316,13 @@ export default function Corridas() {
               })}
             </span>
           )}
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex items-center gap-3 sm:gap-4 ml-auto">
             <LanguageSwitcher />
             {phase !== "career" && (
               <button
                 type="button"
                 onClick={() => setShowAbandonConfirm(true)}
-                className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--crimson)]/50 hover:text-[var(--crimson)] transition-colors cursor-pointer"
+                className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.18em] text-[var(--crimson)]/70 hover:text-[var(--crimson)] transition-colors cursor-pointer"
               >
                 {t.race.abandonCareer}
               </button>
@@ -2295,7 +2335,7 @@ export default function Corridas() {
         <button
           type="button"
           onClick={devSkipToCareer}
-          className="fixed bottom-4 right-4 z-[9999] rounded border border-orange-500/60 bg-orange-500/15 px-3 py-1.5 font-mono text-[11px] text-orange-400 hover:bg-orange-500/30 transition cursor-pointer"
+          className="fixed bottom-4 right-4 z-[9999] rounded-sm border border-orange-500 bg-orange-500/10 px-3 py-1.5 font-mono text-[11px] text-orange-700 hover:bg-orange-500/20 transition cursor-pointer"
         >
           {t.race.devSkip}
         </button>
@@ -2305,25 +2345,43 @@ export default function Corridas() {
         {phase !== "career" && (
           <div className="grid lg:grid-cols-[1fr_300px] gap-8 items-start">
             <div>
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--gold)]">
-                {race.tag} · {race.year}
-              </span>
-              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2">
-                {race.name}
-              </h1>
-              <p className="mt-2 text-[var(--muted)]">{race.place}</p>
+              <div key={`hero-${race.name}-${race.year}`} className="race-hero-in">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="relative inline-flex items-center rounded-sm bg-[var(--gold)] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.28em] text-white overflow-hidden race-tag-shine">
+                    {race.tag}
+                  </span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+                    {race.year}
+                  </span>
+                </div>
+                <h1 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide uppercase mt-3 leading-[0.95]">
+                  {race.name}
+                </h1>
+                <div className="mt-3 h-[3px] w-24 bg-gradient-to-r from-[var(--green)] via-[var(--gold)] to-transparent race-title-underline" />
+                <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-[var(--muted)]">{race.place}</p>
+              </div>
 
               {/* INTRO */}
               {phase === "intro" && (
-                <div className="mt-8 rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 sm:p-8">
+                <div className="mt-10 rounded-sm border border-[var(--line)] bg-[var(--bg-alt)] p-6 sm:p-8 relative overflow-hidden">
+                  {/* faixa decorativa lateral */}
+                  <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[var(--green)] via-[var(--gold)] to-[var(--crimson)]" />
                   <p className="text-[var(--muted)] leading-relaxed">
                     {t.race.intro}
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {race.field.map((f) => (
+                  <div className="mt-6 flex items-center gap-2 mb-3">
+                    <span className="h-px flex-1 bg-[var(--line)]" />
+                    <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-[var(--muted)] tabular-nums">
+                      {race.field.length}×🐎
+                    </span>
+                    <span className="h-px flex-1 bg-[var(--line)]" />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {race.field.map((f, i) => (
                       <span
                         key={f.name}
-                        className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-sm text-[var(--text)] uppercase"
+                        className="rounded-sm border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm text-[var(--text)] uppercase hover:border-[var(--gold)]/50 hover:bg-[var(--gold)]/[0.04] transition-colors"
+                        style={{ animationDelay: `${i * 40}ms` }}
                       >
                         {f.name}
                       </span>
@@ -2332,29 +2390,35 @@ export default function Corridas() {
                   <button
                     type="button"
                     onClick={startRoulette}
-                    className="mt-6 rounded bg-[var(--green)] text-[var(--bg)] px-6 py-3 font-display text-lg tracking-wide uppercase cursor-pointer shadow-[0_0_24px_rgba(22,193,114,0.4)] hover:brightness-110 transition"
+                    className="mt-8 group relative rounded-sm bg-[var(--green)] text-white px-8 py-3.5 font-display text-lg tracking-wide uppercase cursor-pointer hover:brightness-110 transition-all hover:shadow-[0_6px_20px_rgba(15,138,74,0.35)] hover:-translate-y-0.5"
                   >
-                    {t.race.drawRival}
+                    <span className="relative z-10 flex items-center gap-2">
+                      {t.race.drawRival}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:translate-x-1">
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
+                      </svg>
+                    </span>
                   </button>
                 </div>
               )}
 
               {/* ROLETA */}
               {phase === "roulette" && (
-                <div className="mt-8 rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-5 sm:p-8 text-center relative overflow-hidden">
+                <div className="mt-10 rounded-sm border border-[var(--gold)]/40 bg-[var(--bg-alt)] p-6 sm:p-10 text-center relative overflow-hidden">
                   {/* fundo pulsando radial */}
                   <div
-                    className="absolute inset-0 pointer-events-none opacity-60"
+                    className="absolute inset-0 pointer-events-none opacity-50"
                     style={{
                       background:
-                        "radial-gradient(circle at 50% 40%, rgba(255,197,66,0.18), transparent 55%)",
+                        "radial-gradient(circle at 50% 40%, rgba(184,131,15,0.14), transparent 55%)",
                       animation: rouletteSettled
                         ? "none"
                         : "race-pulse-gold 1.2s ease-in-out infinite",
                     }}
                   />
 
-                  <p className="relative text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4 flex items-center justify-center gap-2">
+                  <p className="relative font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)] mb-6 flex items-center justify-center gap-2">
                     {!rouletteSettled && (
                       <span className="relative flex h-2 w-2">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--gold)] opacity-75" />
@@ -2365,7 +2429,7 @@ export default function Corridas() {
                   </p>
 
                   <div
-                    className={`relative mx-auto max-w-md rounded-lg border-2 px-4 py-8 font-display tracking-wider uppercase transition-all duration-300 ${
+                    className={`relative mx-auto max-w-md rounded-sm border-2 px-4 py-8 font-display tracking-wider uppercase transition-all duration-300 ${
                       rouletteName.length > 16
                         ? "text-lg sm:text-xl md:text-2xl"
                         : rouletteName.length > 11
@@ -2373,21 +2437,18 @@ export default function Corridas() {
                         : "text-2xl sm:text-3xl md:text-4xl"
                     } ${
                       rouletteSettled
-                        ? "border-[var(--gold)] bg-gradient-to-br from-[var(--gold)]/25 via-[var(--gold)]/10 to-transparent text-[var(--gold)] scale-105"
-                        : "border-white/15 bg-black/30 text-[var(--text)] race-roulette-flashing"
+                        ? "border-[var(--gold)] bg-[var(--gold)]/10 text-[var(--gold)] scale-105"
+                        : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)]"
                     }`}
                     style={{
                       textShadow: rouletteSettled
-                        ? "0 0 24px rgba(255,197,66,0.95), 0 0 48px rgba(255,197,66,0.55)"
-                        : "0 0 12px rgba(255,255,255,0.4)",
-                      boxShadow: rouletteSettled
-                        ? "0 0 40px rgba(255,197,66,0.5), inset 0 0 30px rgba(255,197,66,0.15)"
-                        : "0 0 20px rgba(255,255,255,0.08)",
+                        ? "0 0 20px rgba(184,131,15,0.35)"
+                        : "none",
                     }}
                   >
                     {rouletteSettled && (
-                      <div className="absolute -inset-px rounded-lg pointer-events-none">
-                        <div className="absolute inset-0 rounded-lg border border-[var(--gold)]/60 animate-pulse" />
+                      <div className="absolute -inset-px rounded-sm pointer-events-none">
+                        <div className="absolute inset-0 rounded-sm border border-[var(--gold)]/60 animate-pulse" />
                       </div>
                     )}
                     <span className="relative">{rouletteName || "..."}</span>
@@ -2395,7 +2456,7 @@ export default function Corridas() {
 
                   {rouletteSettled && (
                     <div className="relative">
-                      <p className="mt-5 text-sm text-[var(--muted)]">
+                      <p className="mt-6 text-sm text-[var(--muted)] leading-relaxed">
                         {t.race.yourRivalBefore}
                         <span className="text-[var(--gold)] font-bold uppercase">{rival}</span>
                         {t.race.yourRivalAfter}
@@ -2403,7 +2464,7 @@ export default function Corridas() {
                       <button
                         type="button"
                         onClick={startRace}
-                        className="mt-6 rounded bg-[var(--green)] text-[var(--bg)] px-8 py-3.5 font-display text-lg tracking-wider uppercase cursor-pointer shadow-[0_0_32px_rgba(22,193,114,0.55)] hover:brightness-110 hover:scale-105 transition-all"
+                        className="mt-8 rounded-sm bg-[var(--green)] text-white px-10 py-4 font-display text-lg tracking-wider uppercase cursor-pointer hover:brightness-110 hover:scale-105 transition-all"
                       >
                         {t.race.goRace}
                       </button>
@@ -2415,39 +2476,42 @@ export default function Corridas() {
               {/* CORRIDA / RESULTADO */}
               {(phase === "countdown" || phase === "racing" || phase === "result") && (
                 <div
-                  className={`mt-8 rounded-xl border p-5 sm:p-8 relative overflow-hidden ${
+                  className={`mt-10 rounded-sm border p-6 sm:p-8 relative overflow-hidden ${
                     phase === "result" && playerLiveRank === 1
-                      ? "border-[var(--gold)]/60 bg-gradient-to-br from-[var(--bg-alt)] via-[#1a1608] to-[var(--bg-alt)]"
-                      : "border-white/10 bg-[var(--bg-alt)]"
+                      ? "border-[var(--gold)] bg-[var(--gold)]/[0.04]"
+                      : "border-[var(--line)] bg-[var(--bg-alt)]"
                   }`}
                 >
                   {/* HUD do topo durante a corrida */}
                   {phase === "racing" && (
                     <div className="flex items-center justify-between mb-4 gap-3">
-                      <div className="flex items-center gap-2">
-                        <span className="relative flex h-2.5 w-2.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--crimson)] opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--crimson)]" />
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center gap-2 rounded-sm border border-[var(--crimson)]/40 bg-[var(--crimson)]/10 px-2.5 py-1">
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--crimson)] opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--crimson)]" />
+                          </span>
+                          <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[var(--crimson)] font-bold">
+                            {t.race.live}
+                          </span>
                         </span>
-                        <span className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-[var(--crimson)]">
-                          {t.race.live}
+                        <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--muted)] tabular-nums">
+                          {race.place}
                         </span>
                       </div>
-                      <div className="flex items-center justify-end">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] text-[var(--muted)]">
+                          {t.race.you}
+                        </span>
                         <span
-                          className={`font-display text-2xl sm:text-3xl tracking-wider ${
+                          key={`rank-${playerLiveRank}`}
+                          className={`race-rank-pop inline-flex items-baseline gap-1 rounded-sm border px-3 py-1 font-display text-2xl sm:text-3xl tracking-wider tabular-nums shadow-sm ${
                             playerLiveRank === 1
-                              ? "text-[var(--gold)]"
+                              ? "border-[var(--gold)] bg-[var(--gold)]/10 text-[var(--gold)]"
                               : playerLiveRank <= 3
-                              ? "text-[var(--green)]"
-                              : "text-[var(--text)]"
+                              ? "border-[var(--green)]/60 bg-[var(--green)]/10 text-[var(--green)]"
+                              : "border-[var(--line-strong)] bg-[var(--bg)] text-[var(--text)]"
                           }`}
-                          style={{
-                            textShadow:
-                              playerLiveRank === 1
-                                ? "0 0 20px rgba(255,197,66,0.7)"
-                                : "0 0 12px rgba(22,193,114,0.5)",
-                          }}
                         >
                           {playerLiveRank}º
                         </span>
@@ -2458,19 +2522,16 @@ export default function Corridas() {
                   <Leaderboard />
 
                   {phase === "result" && (
-                    <div className="mt-8 border-t border-white/10 pt-6 relative">
+                    <div className="mt-8 border-t border-[var(--line)] pt-6 relative">
                       {playerLiveRank === 1 ? (
                         <>
                           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--gold)]">
                             {t.race.result.firstEyebrow}
                           </p>
-                          <p
-                            className="font-display text-3xl sm:text-5xl tracking-wide uppercase mt-1 bg-gradient-to-r from-[var(--gold)] via-[#FFE9A0] to-[var(--gold)] bg-clip-text text-transparent"
-                            style={{ filter: "drop-shadow(0 0 24px rgba(255,197,66,0.55))" }}
-                          >
+                          <p className="font-display text-3xl sm:text-5xl tracking-wide uppercase mt-1 text-[var(--gold)]">
                             {horse.name} 🏆
                           </p>
-                          <p className="mt-2 text-[var(--muted)]">
+                          <p className="mt-3 text-[var(--muted)] leading-relaxed">
                             {t.race.result.firstBefore}
                             <span className="text-[var(--gold)]">{race.name}</span>
                             {t.race.result.firstAfter}
@@ -2507,10 +2568,10 @@ export default function Corridas() {
                       <button
                         type="button"
                         onClick={nextRace}
-                        className={`mt-6 rounded px-6 py-3 font-display text-lg tracking-wide uppercase cursor-pointer transition ${
+                        className={`mt-8 rounded-sm px-8 py-3.5 font-display text-lg tracking-wide uppercase cursor-pointer transition text-white ${
                           playerLiveRank === 1
-                            ? "bg-[var(--gold)] text-[var(--bg)] shadow-[0_0_28px_rgba(255,197,66,0.55)] hover:brightness-110"
-                            : "bg-[var(--green)] text-[var(--bg)] shadow-[0_0_24px_rgba(22,193,114,0.4)] hover:brightness-110"
+                            ? "bg-[var(--gold)] hover:brightness-110"
+                            : "bg-[var(--green)] hover:brightness-110"
                         }`}
                       >
                         {isLastRace ? t.race.seeCareer : t.race.nextRace}
@@ -2529,37 +2590,37 @@ export default function Corridas() {
         {phase === "career" && (
           <div className="grid lg:grid-cols-[1fr_300px] gap-8 items-start">
             <div>
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
+              <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--green)]">
                 {t.career.eyebrow}
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2">
+              <h1 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide uppercase mt-3 leading-[0.95]">
                 {horse.name}
               </h1>
-              <p className="mt-2 text-[var(--muted)]">
+              <p className="mt-3 font-mono text-xs uppercase tracking-[0.15em] text-[var(--muted)]">
                 {horse.sex === "female" ? t.common.female : t.common.male} · {horse.eraName}
               </p>
 
-              <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-4 text-center">
-                  <p className="font-display text-3xl text-[var(--green)]">{history.length}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-[var(--muted)] mt-1">{t.career.races}</p>
+              <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--line)] border border-[var(--line)]">
+                <div className="bg-[var(--bg-alt)] p-5 text-center">
+                  <p className="font-display text-4xl text-[var(--green)] tabular-nums">{history.length}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)] mt-2">{t.career.races}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-4 text-center">
-                  <p className="font-display text-3xl text-[var(--gold)]">{wins}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-[var(--muted)] mt-1">{t.career.wins}</p>
+                <div className="bg-[var(--bg-alt)] p-5 text-center">
+                  <p className="font-display text-4xl text-[var(--gold)] tabular-nums">{wins}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)] mt-2">{t.career.wins}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-4 text-center">
-                  <p className="font-display text-3xl text-[var(--text)]">{seconds}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-[var(--muted)] mt-1">{t.career.seconds}</p>
+                <div className="bg-[var(--bg-alt)] p-5 text-center">
+                  <p className="font-display text-4xl text-[var(--text)] tabular-nums">{seconds}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)] mt-2">{t.career.seconds}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-4 text-center">
-                  <p className="font-display text-3xl text-[var(--text)]">{thirds}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-[var(--muted)] mt-1">{t.career.thirds}</p>
+                <div className="bg-[var(--bg-alt)] p-5 text-center">
+                  <p className="font-display text-4xl text-[var(--text)] tabular-nums">{thirds}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)] mt-2">{t.career.thirds}</p>
                 </div>
               </div>
 
-              <div className="mt-8 rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-6">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4">
+              <div className="mt-10 rounded-sm border border-[var(--gold)]/40 bg-[var(--bg-alt)] p-6 sm:p-8">
+                <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)] mb-5">
                   {t.career.titlesTitle}
                 </p>
                 {titles.length > 0 ? (
@@ -2567,27 +2628,27 @@ export default function Corridas() {
                     {titles.map((title, i) => (
                       <span
                         key={i}
-                        className="rounded-full border border-[var(--gold)]/40 bg-black/20 px-3 py-1.5 text-sm text-[var(--gold)]"
+                        className="rounded-sm border border-[var(--gold)]/40 bg-[var(--gold)]/10 px-3 py-1.5 text-sm text-[var(--gold)] font-semibold uppercase tracking-wide"
                       >
                         {title.race} {title.year} · {title.tag}
                       </span>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-[var(--muted)]">
+                  <p className="text-sm text-[var(--muted)] italic">
                     {t.career.noTitles}
                   </p>
                 )}
               </div>
 
-              <div className="mt-6 rounded-xl border border-white/10 bg-[var(--bg-alt)] p-6">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-1">
+              <div className="mt-6 rounded-sm border border-[var(--line)] bg-[var(--bg-alt)] p-6 sm:p-8">
+                <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)] mb-1">
                   {t.career.headToHead}
                 </p>
-                <p className="text-xs text-[var(--muted)] mb-4">
+                <p className="text-xs text-[var(--muted)] mb-5">
                   {t.career.headToHeadHint}
                 </p>
-                <div className="space-y-3">
+                <div className="border-t border-[var(--line)]">
                   {headToHeadSorted.map(([name, rec]) => {
                     const timesRival = rivalCounts.get(name) ?? 0;
                     const losses = rec.faced - rec.wins - rec.draws;
@@ -2595,17 +2656,17 @@ export default function Corridas() {
                     return (
                       <div
                         key={name}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm border-b border-white/5 pb-3 last:border-0 last:pb-0"
+                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3 text-sm border-b border-[var(--line)] last:border-0"
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                          <span className="text-[var(--text)] uppercase truncate">{name}</span>
+                          <span className="text-[var(--text)] uppercase truncate font-semibold">{name}</span>
                           {timesRival > 0 && (
-                            <span className="shrink-0 rounded-full border border-[var(--gold)]/40 px-2 py-0.5 font-mono text-[10px] text-[var(--gold)]">
+                            <span className="shrink-0 rounded-sm border border-[var(--gold)]/50 px-2 py-0.5 font-mono text-[10px] text-[var(--gold)] uppercase tracking-wider">
                               {format(t.career.rivalTimes, { n: timesRival })}
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-[var(--muted)] shrink-0">
+                        <span className="font-mono text-[var(--muted)] shrink-0 tabular-nums">
                           {rec.wins}{t.career.recordLetters.win} - {rec.draws}{t.career.recordLetters.draw} - {losses}{t.career.recordLetters.loss} ({rec.faced} {raceWord})
                         </span>
                       </div>
@@ -2615,25 +2676,25 @@ export default function Corridas() {
               </div>
 
               {/* foto da carreira */}
-              <div className="mt-8">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4">
+              <div className="mt-10">
+                <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)] mb-5">
                   {t.career.photo}
                 </p>
                 {careerPhotoUrl ? (
                   <img
                     src={careerPhotoUrl}
                     alt={`${t.career.photo} — ${horse.name}`}
-                    style={{ width: "100%", maxWidth: "640px", borderRadius: "8px", display: "block" }}
+                    style={{ width: "100%", maxWidth: "640px", borderRadius: "2px", display: "block", boxShadow: "0 6px 24px rgba(27,23,18,0.10)" }}
                   />
                 ) : (
-                  <div style={{ width: "100%", maxWidth: "640px", height: "160px", display: "flex", alignItems: "center", justifyContent: "center", background: "#12161D", borderRadius: "8px", color: "#8890A0", fontFamily: "monospace", fontSize: "12px" }}>
+                  <div style={{ width: "100%", maxWidth: "640px", height: "160px", display: "flex", alignItems: "center", justifyContent: "center", background: "#FFFFFF", border: "1px solid rgba(27,23,18,0.10)", borderRadius: "2px", color: "#6C6355", fontFamily: "monospace", fontSize: "12px" }}>
                     {t.career.photoLoading}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={downloadCareerPhoto}
-                  className="mt-4 inline-flex items-center gap-2 rounded border border-[var(--gold)]/50 bg-[var(--gold)]/10 px-5 py-2.5 font-mono text-sm text-[var(--gold)] hover:bg-[var(--gold)]/20 hover:border-[var(--gold)] transition cursor-pointer"
+                  className="mt-5 inline-flex items-center gap-2 rounded-sm border border-[var(--text)] bg-transparent px-5 py-2.5 font-mono text-sm text-[var(--text)] hover:bg-[var(--text)] hover:text-[var(--bg)] transition cursor-pointer"
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -2644,17 +2705,17 @@ export default function Corridas() {
                 </button>
               </div>
 
-              <div className="mt-8 flex flex-wrap gap-4">
+              <div className="mt-10 flex flex-wrap gap-4">
                 <button
                   type="button"
                   onClick={resetCareer}
-                  className="rounded bg-[var(--green)] text-[var(--bg)] px-6 py-3 font-display text-lg tracking-wide uppercase cursor-pointer shadow-[0_0_24px_rgba(22,193,114,0.4)] hover:brightness-110 transition"
+                  className="rounded-sm bg-[var(--green)] text-white px-8 py-3.5 font-display text-lg tracking-wide uppercase cursor-pointer hover:brightness-110 transition"
                 >
                   {t.career.createAnother}
                 </button>
                 <Link
                   href="/"
-                  className="rounded border-2 border-white/15 px-6 py-3 font-display text-lg tracking-wide uppercase hover:border-white/40 transition"
+                  className="rounded-sm border-2 border-[var(--text)] px-8 py-3.5 font-display text-lg tracking-wide uppercase text-[var(--text)] hover:bg-[var(--text)] hover:text-[var(--bg)] transition"
                 >
                   {t.career.backHome}
                 </Link>
@@ -2667,31 +2728,31 @@ export default function Corridas() {
       </main>
 
       {showAbandonConfirm && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
-          <div className="w-full max-w-sm rounded-xl border border-[var(--crimson)]/40 bg-[var(--bg-alt)] p-6 shadow-[0_0_60px_rgba(255,77,94,0.2)]">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--crimson)] mb-2">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[var(--text)]/40 backdrop-blur-sm px-4">
+          <div className="w-full max-w-sm rounded-sm border border-[var(--crimson)]/50 bg-[var(--bg-alt)] p-7 shadow-[0_20px_60px_rgba(178,58,58,0.18)]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--crimson)] mb-3">
               {t.abandonModal.warning}
             </p>
-            <p className="font-display text-2xl tracking-wide uppercase text-[var(--text)]">
+            <p className="font-display text-3xl tracking-wide uppercase text-[var(--text)] leading-[1]">
               {t.abandonModal.title}
             </p>
-            <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
+            <p className="mt-4 text-sm text-[var(--muted)] leading-relaxed">
               {t.abandonModal.bodyBefore}
               <span className="text-[var(--text)] font-semibold">{horse.name}</span>
               {t.abandonModal.bodyAfter}
             </p>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-7 flex gap-3">
               <button
                 type="button"
                 onClick={abandonCareer}
-                className="flex-1 rounded bg-[var(--crimson)] text-white py-3 font-display tracking-wide uppercase cursor-pointer hover:brightness-110 transition shadow-[0_0_20px_rgba(255,77,94,0.4)]"
+                className="flex-1 rounded-sm bg-[var(--crimson)] text-white py-3 font-display tracking-wide uppercase cursor-pointer hover:brightness-110 transition"
               >
                 {t.abandonModal.confirm}
               </button>
               <button
                 type="button"
                 onClick={() => setShowAbandonConfirm(false)}
-                className="flex-1 rounded border border-white/10 py-3 font-display tracking-wide uppercase text-[var(--muted)] cursor-pointer hover:border-white/25 hover:text-[var(--text)] transition"
+                className="flex-1 rounded-sm border border-[var(--line-strong)] py-3 font-display tracking-wide uppercase text-[var(--muted)] cursor-pointer hover:border-[var(--text)] hover:text-[var(--text)] transition"
               >
                 {t.abandonModal.cancel}
               </button>
