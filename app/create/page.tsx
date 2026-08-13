@@ -10,7 +10,8 @@ import type { EraKey } from "../i18n/types";
 
 /**
  * UmaProject — Página "Criar cavalo"
- * Mesma lógica do mock exibido na home, só que em página cheia.
+ * Duas colunas: retrato do cavalo customizável à esquerda, formulário à
+ * direita. Todas as opções ficam visíveis numa tela só.
  */
 
 const display = Anton({
@@ -35,7 +36,6 @@ const styles = ["Front-Runner", "Pace-Chaser", "Late-Surger", "End-Closer"];
 
 type SexValue = "male" | "female";
 
-// Épocas: chave estável (usada no dicionário e no localStorage) + ano + campo real.
 const eras: { key: EraKey; years: string; horses: string[] }[] = [
   { key: "TTG", years: "1976 – 1978", horses: ["Tosho Boy", "Ten Point", "Green Grass"] },
   {
@@ -62,6 +62,198 @@ const eras: { key: EraKey; years: string; horses: string[] }[] = [
   },
 ];
 
+// APARÊNCIA — presets realistas de turfe
+type CoatId = "baio" | "alazao" | "castanho" | "preto" | "tordilho" | "palomino";
+type ManeId = "preta" | "castanha" | "branca" | "dourada";
+type MarkingId = "nenhuma" | "estrela" | "frontalete";
+
+const COATS: { id: CoatId; label: string; color: string }[] = [
+  { id: "baio", label: "Baio", color: "#7B4A22" },
+  { id: "alazao", label: "Alazão", color: "#A15829" },
+  { id: "castanho", label: "Castanho", color: "#4A2C1A" },
+  { id: "preto", label: "Preto", color: "#1B1613" },
+  { id: "tordilho", label: "Tordilho", color: "#B8B0A5" },
+  { id: "palomino", label: "Palomino", color: "#C9A055" },
+];
+
+const MANES: { id: ManeId; label: string; color: string }[] = [
+  { id: "preta", label: "Preta", color: "#1B1613" },
+  { id: "castanha", label: "Castanha", color: "#3E2412" },
+  { id: "branca", label: "Branca", color: "#E8DFC8" },
+  { id: "dourada", label: "Dourada", color: "#7A5A2A" },
+];
+
+const MARKINGS: { id: MarkingId; label: string }[] = [
+  { id: "nenhuma", label: "Nenhuma" },
+  { id: "estrela", label: "Estrela" },
+  { id: "frontalete", label: "Frontalete" },
+];
+
+/* ---------------------------------------------------------
+   Retrato SVG do cavalo — cabeça olhando de frente (mais fácil de
+   acertar proporção do que perfil). Camadas de baixo pra cima:
+   crina → cabeça (pêra) → orelhas → sombras internas das orelhas →
+   marca branca opcional → olhos → highlights → narinas → boca.
+--------------------------------------------------------- */
+function HorsePortrait({
+  coat,
+  mane,
+  marking,
+  outlineMane,
+}: {
+  coat: string;
+  mane: string;
+  marking: MarkingId;
+  outlineMane: boolean;
+}) {
+  return (
+    <svg
+      viewBox="0 0 240 300"
+      xmlns="http://www.w3.org/2000/svg"
+      className="w-full h-auto block"
+      role="img"
+      aria-label="Retrato do cavalo"
+    >
+      {/* CABEÇA — formato pêra: mais larga na testa, afinando no focinho */}
+      <path
+        d="M 55 130
+           C 50 95, 62 55, 88 45
+           Q 120 34, 152 45
+           C 178 55, 190 95, 185 130
+           C 185 168, 178 202, 166 225
+           C 156 245, 140 255, 120 258
+           C 100 255, 84 245, 74 225
+           C 62 202, 55 168, 55 130 Z"
+        fill={coat}
+      />
+
+      {/* ORELHAS — duas, apontando pra cima */}
+      <path d="M 85 48 L 72 8 L 100 52 Z" fill={coat} />
+      <path d="M 140 52 L 168 8 L 155 48 Z" fill={coat} />
+      {/* Sombras internas */}
+      <path d="M 88 46 L 82 20 L 96 48 Z" fill="rgba(0,0,0,0.28)" />
+      <path d="M 144 48 L 158 20 L 152 46 Z" fill="rgba(0,0,0,0.28)" />
+
+      {/* MARCA BRANCA — frontalete (faixa vertical do topo da cara até o focinho).
+          Desenhado ANTES do topete pra franja cobrir o topo naturalmente. */}
+      {marking === "frontalete" && (
+        <path
+          d="M 112 60
+             Q 116 145, 116 215
+             Q 116 232, 120 238
+             Q 124 232, 124 215
+             Q 124 145, 128 60 Z"
+          fill="#F5EFE3"
+          opacity="0.94"
+        />
+      )}
+
+      {/* TOPETE / FORELOCK — franja caindo entre as orelhas sobre a testa.
+          Só ganha contorno quando pelagem+crina são pretas (senão a franja
+          somia totalmente contra o coat). */}
+      <path
+        d="M 102 44
+           Q 120 34 138 44
+           C 141 66, 138 86, 133 96
+           Q 129 101, 127 95
+           Q 123 85, 121 96
+           Q 119 85, 115 95
+           Q 113 101, 109 96
+           C 104 86, 101 66, 102 44 Z"
+        fill={mane}
+        stroke={outlineMane ? "rgba(245,239,227,0.55)" : "none"}
+        strokeWidth={outlineMane ? 0.8 : 0}
+        strokeLinejoin="round"
+      />
+      {/* Fio solto — quebra a simetria pra ficar mais natural */}
+      <path
+        d="M 118 42
+           C 116 55, 113 70, 116 82
+           Q 118 88, 120 82
+           C 122 70, 121 55, 122 42 Z"
+        fill={mane}
+        opacity="0.85"
+      />
+
+      {/* MARCA BRANCA — estrela de 5 pontas (na testa, entre os olhos).
+          Desenhada DEPOIS do topete pra ficar sempre visível. */}
+      {marking === "estrela" && (
+        <path
+          d="M 120 91
+             L 123.5 100.2
+             L 133.3 100.7
+             L 125.7 106.9
+             L 128.2 116.3
+             L 120 111
+             L 111.8 116.3
+             L 114.3 106.9
+             L 106.7 100.7
+             L 116.5 100.2 Z"
+          fill="#F5EFE3"
+          stroke="rgba(27,23,18,0.15)"
+          strokeWidth="0.5"
+          strokeLinejoin="round"
+        />
+      )}
+
+      {/* SOMBRA suave nas maçãs do rosto pra dar volume */}
+      <ellipse
+        cx="68"
+        cy="165"
+        rx="10"
+        ry="18"
+        fill="rgba(0,0,0,0.08)"
+      />
+      <ellipse
+        cx="172"
+        cy="165"
+        rx="10"
+        ry="18"
+        fill="rgba(0,0,0,0.08)"
+      />
+
+      {/* OLHOS — halo cremoso atrás pra dar contorno em pelagens escuras;
+          em pelagens claras vira só uma sombra sutil. */}
+      <ellipse cx="92" cy="148" rx="9.5" ry="11.5" fill="rgba(245,239,227,0.4)" />
+      <ellipse cx="148" cy="148" rx="9.5" ry="11.5" fill="rgba(245,239,227,0.4)" />
+      <ellipse cx="92" cy="148" rx="7" ry="9" fill="#1B1613" />
+      <ellipse cx="148" cy="148" rx="7" ry="9" fill="#1B1613" />
+      {/* Highlights maiores pra ler contra o preto */}
+      <circle cx="90" cy="145" r="3" fill="#F5EFE3" />
+      <circle cx="146" cy="145" r="3" fill="#F5EFE3" />
+
+      {/* NARINAS — mesma técnica de halo pra ficarem visíveis no preto */}
+      <ellipse cx="104" cy="216" rx="7" ry="10" fill="rgba(245,239,227,0.35)" transform="rotate(-10 104 216)" />
+      <ellipse cx="136" cy="216" rx="7" ry="10" fill="rgba(245,239,227,0.35)" transform="rotate(10 136 216)" />
+      <ellipse
+        cx="104"
+        cy="216"
+        rx="5"
+        ry="8"
+        fill="rgba(0,0,0,0.7)"
+        transform="rotate(-10 104 216)"
+      />
+      <ellipse
+        cx="136"
+        cy="216"
+        rx="5"
+        ry="8"
+        fill="rgba(0,0,0,0.7)"
+        transform="rotate(10 136 216)"
+      />
+
+      {/* BOCA — traço curvo */}
+      <path
+        d="M 105 240 Q 120 246 135 240"
+        stroke="rgba(0,0,0,0.42)"
+        strokeWidth="2"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export default function CriarCavalo() {
   const router = useRouter();
   const { t, format } = useI18n();
@@ -69,10 +261,15 @@ export default function CriarCavalo() {
   const [name, setName] = useState("");
   const [style, setStyle] = useState("Front-Runner");
   const [eraIndex, setEraIndex] = useState(0);
+  const [coat, setCoat] = useState<CoatId>("baio");
+  const [mane, setMane] = useState<ManeId>("preta");
+  const [marking, setMarking] = useState<MarkingId>("nenhuma");
   const [created, setCreated] = useState(false);
 
   const era = eras[eraIndex];
   const canCreate = name.trim().length > 0;
+  const coatColor = COATS.find((c) => c.id === coat)!.color;
+  const maneColor = MANES.find((m) => m.id === mane)!.color;
 
   const sexes: { label: string; value: SexValue }[] = [
     { label: t.common.male, value: "male" },
@@ -81,7 +278,7 @@ export default function CriarCavalo() {
 
   useEffect(() => {
     const prev = document.documentElement.style.colorScheme;
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.style.colorScheme = "light";
     return () => {
       document.documentElement.style.colorScheme = prev;
     };
@@ -90,7 +287,14 @@ export default function CriarCavalo() {
   function handleCreate() {
     if (!canCreate) return;
     setCreated(true);
-    const horse = { sex, name: name.trim(), style, eraIndex, eraName: era.key };
+    const horse = {
+      sex,
+      name: name.trim(),
+      style,
+      eraIndex,
+      eraName: era.key,
+      appearance: { coat, mane, marking },
+    };
     window.localStorage.setItem("umaproject:horse", JSON.stringify(horse));
     window.localStorage.removeItem("umaproject:career");
     setTimeout(() => {
@@ -103,34 +307,33 @@ export default function CriarCavalo() {
       className={`${display.variable} ${body.variable} ${mono.variable} font-body min-h-screen bg-[var(--bg)] text-[var(--text)]`}
       style={
         {
-          colorScheme: "dark",
-          "--bg": "#0A0C10",
-          "--bg-alt": "#12161D",
-          "--green": "#16C172",
-          "--gold": "#FFC542",
-          "--crimson": "#FF4D5E",
-          "--blue": "#3FA9F5",
-          "--text": "#F3F6FA",
-          "--muted": "#8890A0",
+          colorScheme: "light",
+          "--bg": "#F4EEE0",
+          "--bg-alt": "#FFFFFF",
+          "--green": "#0F8A4A",
+          "--gold": "#B8830F",
+          "--crimson": "#B23A3A",
+          "--blue": "#2A6FB0",
+          "--text": "#1B1712",
+          "--muted": "#6C6355",
+          "--line": "rgba(27,23,18,0.10)",
+          "--line-strong": "rgba(27,23,18,0.22)",
         } as React.CSSProperties
       }
     >
       {/* NAV */}
-      <header className="w-full border-b border-white/5">
-        <nav className="mx-auto max-w-5xl flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="h-8 w-8 rounded bg-[var(--green)] flex items-center justify-center shadow-[0_0_14px_rgba(22,193,114,0.6)] shrink-0">
-              <span className="font-display text-[var(--bg)] text-sm">馬</span>
-            </span>
-            <span className="font-display text-lg sm:text-xl tracking-wide">
-              UMA<span className="text-[var(--green)]">PROJECT</span>
+      <header className="w-full bg-[var(--bg)]/80 backdrop-blur border-b border-[var(--line)]">
+        <nav className="mx-auto max-w-6xl grid grid-cols-[1fr_auto] items-center gap-2 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5">
+          <Link href="/" aria-label="UmaProject" className="shrink-0 justify-self-start min-w-0">
+            <span className="font-display text-lg sm:text-xl md:text-2xl tracking-[0.02em] leading-none text-[var(--text)]">
+              UMAPROJECT
             </span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-4 justify-self-end">
             <LanguageSwitcher />
             <Link
               href="/"
-              className="text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+              className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.15em] sm:tracking-[0.18em] text-[var(--muted)] hover:text-[var(--text)] transition-colors whitespace-nowrap"
             >
               {t.nav.back}
             </Link>
@@ -138,163 +341,276 @@ export default function CriarCavalo() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-14">
-        <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-          {t.create.step}
-        </span>
-        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2">
-          {t.create.title}
-        </h1>
-        <p className="mt-3 text-[var(--muted)] max-w-xl">
-          {t.create.subtitle}
-        </p>
-
-        <div className="mt-10 grid lg:grid-cols-[1fr_360px] gap-8 items-start">
-          {/* FORMULÁRIO */}
-          <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 sm:p-6 md:p-8">
-            {/* sexo */}
-            <div>
-              <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.create.sex}</p>
-              <div className="flex gap-2">
-                {sexes.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => setSex(s.value)}
-                    className={`flex-1 text-center rounded border py-3 text-sm transition-colors cursor-pointer ${
-                      sex === s.value
-                        ? "border-[var(--green)] bg-[var(--green)]/10 font-semibold text-[var(--green)]"
-                        : "border-white/10 text-[var(--muted)] hover:border-white/25"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* nome */}
-            <div className="mt-6">
-              <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.create.name}</p>
-              <div className="rounded border border-white/10 bg-black/20 px-3 py-3 focus-within:border-[var(--green)]/60 transition-colors">
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value.toUpperCase().slice(0, 18))}
-                  maxLength={18}
-                  placeholder={t.create.namePlaceholder}
-                  className="w-full bg-transparent font-display text-xl tracking-wide outline-none placeholder:text-[var(--muted)]/60 cursor-text"
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12 lg:py-14">
+        <div className="grid lg:grid-cols-[360px_1fr] gap-8 sm:gap-10 lg:gap-12 items-start">
+          {/* COLUNA ESQUERDA — retrato + aparência.
+              Quando empilhado (abaixo de lg), fica centralizado e capado em max-w-md
+              pra não virar um retrato gigante ocupando toda a largura do tablet. */}
+          <aside className="w-full max-w-md mx-auto lg:max-w-none lg:mx-0 lg:sticky lg:top-6 space-y-5 sm:space-y-6">
+            <div className="rounded-sm border border-[var(--line)] bg-[var(--bg-alt)] p-4 sm:p-5 create-fade-in-up">
+              <div
+                key={`${coat}-${mane}-${marking}`}
+                className="rounded-sm bg-[var(--bg)] p-3 sm:p-4 mx-auto max-w-[280px] lg:max-w-none create-fade-in-up"
+              >
+                <HorsePortrait
+                  coat={coatColor}
+                  mane={maneColor}
+                  marking={marking}
+                  outlineMane={coat === "preto" && mane === "preta"}
                 />
               </div>
-              <p className="mt-1.5 text-[10px] text-[var(--muted)]">{t.create.nameHint}</p>
+              <div className="mt-4 flex items-baseline justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
+                <span className="truncate">{name.trim() || t.create.yourHorse}</span>
+                <span className="shrink-0">{sex === "female" ? t.common.female : t.common.male}</span>
+              </div>
             </div>
 
-            {/* estilo */}
-            <div className="mt-6">
-              <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.create.style}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {styles.map((s) => (
+            {/* Pelagem */}
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)] mb-3">
+                {t.create.appearance.coat}
+              </p>
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+                {COATS.map((c) => {
+                  const label = t.create.appearance.coats[c.id];
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCoat(c.id)}
+                      title={label}
+                      aria-label={label}
+                      aria-pressed={coat === c.id}
+                      className={`aspect-square rounded-full border-2 cursor-pointer transition-all hover:scale-110 ${
+                        coat === c.id
+                          ? "border-[var(--text)] scale-110 shadow-[0_2px_8px_rgba(27,23,18,0.15)]"
+                          : "border-[var(--line)]"
+                      }`}
+                      style={{ background: c.color }}
+                    />
+                  );
+                })}
+              </div>
+              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--muted)]/70">
+                {t.create.appearance.coats[coat]}
+              </p>
+            </div>
+
+            {/* Crina */}
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)] mb-3">
+                {t.create.appearance.mane}
+              </p>
+              <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+                {MANES.map((m) => {
+                  const label = t.create.appearance.manes[m.id];
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMane(m.id)}
+                      title={label}
+                      aria-label={label}
+                      aria-pressed={mane === m.id}
+                      className={`aspect-square rounded-full border-2 cursor-pointer transition-all hover:scale-110 ${
+                        mane === m.id
+                          ? "border-[var(--text)] scale-110 shadow-[0_2px_8px_rgba(27,23,18,0.15)]"
+                          : "border-[var(--line)]"
+                      }`}
+                      style={{ background: m.color }}
+                    />
+                  );
+                })}
+              </div>
+              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--muted)]/70">
+                {t.create.appearance.manes[mane]}
+              </p>
+            </div>
+
+            {/* Marcas brancas */}
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)] mb-3">
+                {t.create.appearance.marking}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {MARKINGS.map((m) => (
                   <button
-                    key={s}
+                    key={m.id}
                     type="button"
-                    onClick={() => setStyle(s)}
-                    className={`text-center rounded border py-2.5 text-sm transition-colors cursor-pointer ${
-                      s === style
-                        ? "border-[var(--green)] bg-[var(--green)]/10 text-[var(--green)] font-semibold"
-                        : "border-white/10 text-[var(--muted)] hover:border-white/25"
+                    onClick={() => setMarking(m.id)}
+                    className={`rounded-sm border px-2 py-2 text-[11px] font-semibold uppercase tracking-wide cursor-pointer transition-all ${
+                      marking === m.id
+                        ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                        : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]"
                     }`}
                   >
-                    {s}
+                    {t.create.appearance.markings[m.id]}
                   </button>
                 ))}
               </div>
             </div>
+          </aside>
 
-            {/* época */}
-            <div className="mt-6">
-              <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.create.era}</p>
-              <div className="grid grid-cols-2 gap-2">
+          {/* COLUNA DIREITA — formulário.
+              Igual à aside: capado em max-w-2xl quando empilhado pra não ficar
+              esticado demais em tablets, tamanho normal quando lado-a-lado. */}
+          <div className="w-full max-w-2xl mx-auto lg:max-w-none lg:mx-0 min-w-0">
+            {/* Nome (hero) — eyebrow + contador na mesma linha acima do input,
+                deixando o input com largura total pra caber os 18 caracteres */}
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+                  {t.create.step}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]/70 tabular-nums shrink-0">
+                  {name.length}/18
+                </span>
+              </div>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value.toUpperCase().slice(0, 18))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && canCreate) handleCreate();
+                }}
+                maxLength={18}
+                autoFocus
+                placeholder={t.create.namePlaceholder}
+                aria-label={t.create.name}
+                className="mt-3 block w-full bg-transparent font-display text-[28px] sm:text-4xl md:text-5xl lg:text-6xl leading-[0.95] tracking-wide uppercase outline-none placeholder:text-[var(--muted)]/40 text-[var(--text)] pb-3 border-b-2 transition-colors"
+                style={{
+                  borderBottomColor: name.length
+                    ? "var(--green)"
+                    : "var(--line-strong)",
+                }}
+              />
+              <p className="mt-4 text-sm text-[var(--muted)] leading-relaxed">
+                {t.create.subtitle}
+              </p>
+            </div>
+
+            {/* Sexo + Estilo */}
+            <div className="mt-8 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)] mb-2.5">
+                  {t.create.sex}
+                </p>
+                <div className="inline-flex rounded-sm border border-[var(--line-strong)] overflow-hidden">
+                  {sexes.map((s, i) => (
+                    <button
+                      key={s.value}
+                      type="button"
+                      onClick={() => setSex(s.value)}
+                      className={`px-4 py-2.5 text-sm uppercase tracking-wide font-semibold cursor-pointer transition-colors ${
+                        sex === s.value
+                          ? "bg-[var(--text)] text-[var(--bg)]"
+                          : "bg-transparent text-[var(--muted)] hover:text-[var(--text)]"
+                      } ${i > 0 ? "border-l border-[var(--line-strong)]" : ""}`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)] mb-2.5">
+                  {t.create.style}
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {styles.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setStyle(s)}
+                      className={`rounded-sm border px-2 py-2.5 text-xs sm:text-sm font-semibold uppercase tracking-wide cursor-pointer transition-all ${
+                        s === style
+                          ? "border-[var(--text)] bg-[var(--text)] text-[var(--bg)]"
+                          : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Época */}
+            <div className="mt-8">
+              <div className="flex items-baseline justify-between mb-2.5">
+                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)]">
+                  {t.create.era}
+                </p>
+                <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--muted)]/70">
+                  {era.years}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {eras.map((e, i) => (
                   <button
                     key={e.key}
                     type="button"
                     onClick={() => setEraIndex(i)}
-                    className={`flex items-center justify-between rounded border px-3 py-3 transition-colors cursor-pointer ${
+                    className={`rounded-sm border px-3 py-3 text-left font-display uppercase tracking-wide text-sm sm:text-base cursor-pointer transition-all ${
                       i === eraIndex
-                        ? "border-[var(--gold)]/70 bg-[var(--gold)]/10"
-                        : "border-white/10 hover:border-white/25"
+                        ? "border-[var(--gold)] bg-[var(--gold)]/10 text-[var(--gold)]"
+                        : "border-[var(--line)] text-[var(--text)] hover:border-[var(--line-strong)]"
                     }`}
                   >
-                    <span
-                      className={`text-sm font-semibold ${
-                        i === eraIndex ? "text-[var(--gold)]" : "text-[var(--text)]"
-                      }`}
-                    >
-                      {e.key}
-                    </span>
-                    <span className="font-mono text-xs text-[var(--muted)]">{e.years}</span>
+                    {e.key}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">{t.eras[era.key].desc}</p>
-            </div>
 
-            <button
-              type="button"
-              onClick={handleCreate}
-              disabled={!canCreate}
-              className={`mt-8 w-full rounded font-display text-lg tracking-wide uppercase py-4 transition ${
-                canCreate
-                  ? "cursor-pointer bg-[var(--green)] text-[var(--bg)] shadow-[0_0_30px_rgba(22,193,114,0.5)] hover:brightness-110"
-                  : "cursor-not-allowed bg-white/5 text-[var(--muted)]"
-              }`}
-            >
-              {t.create.submit}
-            </button>
-            {!canCreate && (
-              <p className="mt-2 text-xs text-[var(--muted)]">{t.create.submitHint}</p>
-            )}
-            {created && (
-              <p className="mt-3 text-sm text-[var(--green)] font-semibold">
-                {format(t.create.ready, { name })}
-              </p>
-            )}
-          </div>
-
-          {/* RESUMO + RIVAIS DA ÉPOCA */}
-          <div className="space-y-5">
-            <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 sm:p-6">
-              <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-4">{t.create.summary}</p>
-              <p className="font-display text-2xl tracking-wide break-words">
-                {name || t.create.yourHorse}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                <span className="rounded-full border border-white/10 px-3 py-1 text-[var(--muted)]">
-                  {sex === "male" ? t.common.male : t.common.female}
-                </span>
-                <span className="rounded-full border border-white/10 px-3 py-1 text-[var(--muted)]">{style}</span>
-                <span className="rounded-full border border-[var(--gold)]/40 px-3 py-1 text-[var(--gold)]">
-                  {era.key}
-                </span>
+              <div
+                key={era.key}
+                className="mt-4 rounded-sm border border-[var(--gold)]/40 bg-[var(--bg-alt)] p-5 create-fade-in-up"
+              >
+                <p className="text-sm text-[var(--muted)] leading-relaxed">
+                  {t.eras[era.key].desc}
+                </p>
+                <div className="mt-4 pt-4 border-t border-[var(--line)]">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[var(--muted)] mb-2">
+                    {t.create.rivalsOfEra}
+                  </p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 font-display uppercase tracking-wide text-sm text-[var(--text)]">
+                    {era.horses.map((h, i) => (
+                      <span key={h}>
+                        {h}
+                        {i < era.horses.length - 1 && (
+                          <span className="ml-3 text-[var(--muted)]/50">·</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-5 sm:p-6">
-              <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-1">
-                {t.create.rivalsOfEra}
-              </p>
-              <p className="text-xs text-[var(--muted)] mb-4">
-                {t.create.rivalsHint}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {era.horses.map((h) => (
-                  <span
-                    key={h}
-                    className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-sm text-[var(--text)] uppercase"
-                  >
-                    {h}
-                  </span>
-                ))}
-              </div>
+            {/* CTA — full width no mobile, auto no desktop */}
+            <div className="mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4">
+              <button
+                type="button"
+                onClick={handleCreate}
+                disabled={!canCreate}
+                className={`w-full sm:w-auto rounded-sm font-display text-lg sm:text-xl tracking-wide uppercase px-8 sm:px-10 py-3.5 sm:py-4 transition ${
+                  canCreate
+                    ? "cursor-pointer bg-[var(--green)] text-white hover:brightness-110"
+                    : "cursor-not-allowed bg-[var(--line)] text-[var(--muted)]"
+                }`}
+              >
+                {t.create.submit}
+              </button>
+              {!canCreate && (
+                <p className="text-xs text-[var(--muted)] font-mono uppercase tracking-[0.15em]">
+                  {t.create.submitHint}
+                </p>
+              )}
+              {created && (
+                <p className="text-sm text-[var(--green)] font-semibold create-fade-in-up">
+                  {format(t.create.ready, { name })}
+                </p>
+              )}
             </div>
           </div>
         </div>

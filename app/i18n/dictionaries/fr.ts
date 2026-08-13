@@ -126,6 +126,14 @@ const dict: Dict = {
     yourHorse: "VOTRE CHEVAL",
     rivalsOfEra: "Rivaux de cette époque",
     rivalsHint: "Change automatiquement avec l'époque choisie — tous courent à vos côtés.",
+    appearance: {
+      coat: "Robe",
+      mane: "Crinière",
+      marking: "Marque Blanche",
+      coats: { baio: "Bai", alazao: "Alezan", castanho: "Brun foncé", preto: "Noir", tordilho: "Gris", palomino: "Palomino" },
+      manes: { preta: "Noire", castanha: "Châtain", branca: "Blanche", dourada: "Dorée" },
+      markings: { nenhuma: "Aucune", estrela: "Étoile", frontalete: "Filet" },
+    },
   },
   race: {
     loading: "Chargement...",

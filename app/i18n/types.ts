@@ -97,6 +97,14 @@ export type Dict = {
     yourHorse: string;
     rivalsOfEra: string;
     rivalsHint: string;
+    appearance: {
+      coat: string;
+      mane: string;
+      marking: string;
+      coats: { baio: string; alazao: string; castanho: string; preto: string; tordilho: string; palomino: string };
+      manes: { preta: string; castanha: string; branca: string; dourada: string };
+      markings: { nenhuma: string; estrela: string; frontalete: string };
+    };
   };
   race: {
     loading: string;
