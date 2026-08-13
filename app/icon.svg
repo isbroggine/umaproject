@@ -1,0 +1,65 @@
+<svg viewBox="0 0 240 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- fundo creme arredondado -->
+  <rect width="240" height="300" rx="48" fill="#F4EEE0"/>
+
+  <!-- CABEÇA -->
+  <path
+    d="M 55 130
+       C 50 95, 62 55, 88 45
+       Q 120 34, 152 45
+       C 178 55, 190 95, 185 130
+       C 185 168, 178 202, 166 225
+       C 156 245, 140 255, 120 258
+       C 100 255, 84 245, 74 225
+       C 62 202, 55 168, 55 130 Z"
+    fill="#A15829"
+  />
+
+  <!-- ORELHAS -->
+  <path d="M 85 48 L 72 8 L 100 52 Z" fill="#A15829"/>
+  <path d="M 140 52 L 168 8 L 155 48 Z" fill="#A15829"/>
+  <path d="M 88 46 L 82 20 L 96 48 Z" fill="rgba(0,0,0,0.28)"/>
+  <path d="M 144 48 L 158 20 L 152 46 Z" fill="rgba(0,0,0,0.28)"/>
+
+  <!-- TOPETE castanha -->
+  <path
+    d="M 102 44
+       Q 120 34 138 44
+       C 141 66, 138 86, 133 96
+       Q 129 101, 127 95
+       Q 123 85, 121 96
+       Q 119 85, 115 95
+       Q 113 101, 109 96
+       C 104 86, 101 66, 102 44 Z"
+    fill="#3E2412"
+  />
+  <path
+    d="M 118 42
+       C 116 55, 113 70, 116 82
+       Q 118 88, 120 82
+       C 122 70, 121 55, 122 42 Z"
+    fill="#3E2412"
+    opacity="0.85"
+  />
+
+  <!-- Sombras maçãs do rosto -->
+  <ellipse cx="68" cy="165" rx="10" ry="18" fill="rgba(0,0,0,0.08)"/>
+  <ellipse cx="172" cy="165" rx="10" ry="18" fill="rgba(0,0,0,0.08)"/>
+
+  <!-- OLHOS -->
+  <ellipse cx="92" cy="148" rx="9.5" ry="11.5" fill="rgba(245,239,227,0.4)"/>
+  <ellipse cx="148" cy="148" rx="9.5" ry="11.5" fill="rgba(245,239,227,0.4)"/>
+  <ellipse cx="92" cy="148" rx="7" ry="9" fill="#1B1613"/>
+  <ellipse cx="148" cy="148" rx="7" ry="9" fill="#1B1613"/>
+  <circle cx="90" cy="145" r="3" fill="#F5EFE3"/>
+  <circle cx="146" cy="145" r="3" fill="#F5EFE3"/>
+
+  <!-- NARINAS -->
+  <ellipse cx="104" cy="216" rx="7" ry="10" fill="rgba(245,239,227,0.35)" transform="rotate(-10 104 216)"/>
+  <ellipse cx="136" cy="216" rx="7" ry="10" fill="rgba(245,239,227,0.35)" transform="rotate(10 136 216)"/>
+  <ellipse cx="104" cy="216" rx="5" ry="8" fill="rgba(0,0,0,0.7)" transform="rotate(-10 104 216)"/>
+  <ellipse cx="136" cy="216" rx="5" ry="8" fill="rgba(0,0,0,0.7)" transform="rotate(10 136 216)"/>
+
+  <!-- BOCA -->
+  <path d="M 105 240 Q 120 246 135 240" stroke="rgba(0,0,0,0.42)" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>
