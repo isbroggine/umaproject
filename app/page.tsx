@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import Image from "next/image";
 import { Anton, Inter, JetBrains_Mono } from "next/font/google";
 import { useI18n } from "./i18n/context";
 import { LanguageSwitcher } from "./i18n/LanguageSwitcher";
 import type { EraKey, LegendKey } from "./i18n/types";
+import heroImage from "./assets/image.png";
 
 /**
  * UmaProject — Landing Page (Game Hub)
@@ -34,25 +36,18 @@ const mono = JetBrains_Mono({
    Conteúdo
 --------------------------------------------------------- */
 
-const styles = ["Front-Runner", "Pace-Chaser", "Late-Surger", "End-Closer"];
-
-type SexValue = "male" | "female";
-
-// Cavalos reais que marcaram época no turfe japonês — usados como
-// referência de rivalidade e ambientação. Nickname e achievement vêm do
-// dicionário (traduzidos), o resto (nome, era, estilo, cor) fica fixo.
 const legends: {
   key: LegendKey;
   era: EraKey;
   style: string;
-  color: string;
+  accent: string;
 }[] = [
-  { key: "Special Week", era: "Golden Generation", style: "Front-Runner", color: "var(--blue)" },
-  { key: "El Condor Pasa", era: "Golden Generation", style: "Pace-Chaser", color: "var(--crimson)" },
-  { key: "Tosho Boy", era: "TTG", style: "Late-Surger", color: "var(--gold)" },
-  { key: "Ten Point", era: "TTG", style: "End-Closer", color: "var(--green)" },
-  { key: "Biwa Hayahide", era: "BNW Generation", style: "Late-Surger", color: "var(--blue)" },
-  { key: "Oguri Cap", era: "Oguri Boom", style: "Late-Surger", color: "var(--crimson)" },
+  { key: "Special Week", era: "Golden Generation", style: "Front-Runner", accent: "var(--blue)" },
+  { key: "El Condor Pasa", era: "Golden Generation", style: "Pace-Chaser", accent: "var(--crimson)" },
+  { key: "Tosho Boy", era: "TTG", style: "Late-Surger", accent: "var(--gold)" },
+  { key: "Ten Point", era: "TTG", style: "End-Closer", accent: "var(--green)" },
+  { key: "Biwa Hayahide", era: "BNW Generation", style: "Late-Surger", accent: "var(--blue)" },
+  { key: "Oguri Cap", era: "Oguri Boom", style: "Late-Surger", accent: "var(--crimson)" },
 ];
 
 const eras: { key: EraKey; years: string; horses: string[] }[] = [
@@ -98,39 +93,15 @@ const races = [
 
 export default function Home() {
   const { t } = useI18n();
-  const sexes: { label: string; value: SexValue }[] = [
-    { label: t.common.male, value: "male" },
-    { label: t.common.female, value: "female" },
-  ];
 
   const steps = [
-    {
-      icon: <path d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4Z" />,
-      title: t.home.howSection.step1Title,
-      desc: t.home.howSection.step1Desc,
-    },
-    {
-      icon: <path d="M4 21V3h2v18H4Zm4-2 12-7-12-7v14Z" />,
-      title: t.home.howSection.step2Title,
-      desc: t.home.howSection.step2Desc,
-    },
+    { title: t.home.howSection.step1Title, desc: t.home.howSection.step1Desc },
+    { title: t.home.howSection.step2Title, desc: t.home.howSection.step2Desc },
   ];
 
-  // Estado só para dar uma prévia da criação de cavalo no hero — não
-  // conecta a nenhuma lógica de jogo real.
-  const [previewSex, setPreviewSex] = useState<SexValue>("female");
-  const [previewName, setPreviewName] = useState("HARU NO KAZE");
-  const [previewStyle, setPreviewStyle] = useState("Late-Surger");
-  const [previewEraIndex, setPreviewEraIndex] = useState(3); // Golden Generation
-
-  const previewEra = eras[previewEraIndex];
-
-  // Avisa o navegador (e extensões como o Dark Reader) que esta página já
-  // é nativamente escura, pra elas não tentarem "escurecer" de novo por
-  // cima e estragarem as cores/glows do design.
   useEffect(() => {
     const prev = document.documentElement.style.colorScheme;
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.style.colorScheme = "light";
     return () => {
       document.documentElement.style.colorScheme = prev;
     };
@@ -141,39 +112,38 @@ export default function Home() {
       className={`${display.variable} ${body.variable} ${mono.variable} font-body bg-[var(--bg)] text-[var(--text)] overflow-x-hidden`}
       style={
         {
-          colorScheme: "dark",
-          "--bg": "#0A0C10",
-          "--bg-alt": "#12161D",
-          "--green": "#16C172",
-          "--gold": "#FFC542",
-          "--crimson": "#FF4D5E",
-          "--blue": "#3FA9F5",
-          "--text": "#F3F6FA",
-          "--muted": "#8890A0",
+          colorScheme: "light",
+          "--bg": "#F4EEE0",
+          "--bg-alt": "#FFFFFF",
+          "--green": "#0F8A4A",
+          "--gold": "#B8830F",
+          "--crimson": "#B23A3A",
+          "--blue": "#2A6FB0",
+          "--text": "#1B1712",
+          "--muted": "#6C6355",
+          "--line": "rgba(27,23,18,0.10)",
+          "--line-strong": "rgba(27,23,18,0.22)",
         } as React.CSSProperties
       }
     >
       {/* NAV */}
-      <header className="fixed top-0 z-50 w-full bg-[var(--bg)]/80 backdrop-blur border-b border-white/5">
-        <nav className="mx-auto max-w-6xl flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
-          <a href="#" className="flex items-center gap-2 shrink-0">
-            <span className="h-8 w-8 rounded bg-[var(--green)] flex items-center justify-center shadow-[0_0_14px_rgba(22,193,114,0.6)] shrink-0">
-              <span className="font-display text-[var(--bg)] text-sm">馬</span>
-            </span>
-            <span className="font-display text-lg sm:text-xl tracking-wide">
-              UMA<span className="text-[var(--green)]">PROJECT</span>
+      <header className="fixed top-0 z-50 w-full bg-[var(--bg)]/80 backdrop-blur border-b border-[var(--line)]">
+        <nav className="mx-auto max-w-6xl grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 py-4 sm:py-5">
+          <a href="#" className="shrink-0 justify-self-start" aria-label="UmaProject">
+            <span className="font-display text-xl sm:text-2xl tracking-[0.02em] leading-none text-[var(--text)]">
+              UMAPROJECT
             </span>
           </a>
-          <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-[var(--muted)]">
+          <div className="hidden md:flex items-center gap-7 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)] justify-self-center">
             <a href="#epocas" className="hover:text-[var(--text)] transition-colors">{t.nav.eras}</a>
             <a href="#como-jogar" className="hover:text-[var(--text)] transition-colors">{t.nav.howToPlay}</a>
             <a href="#provas" className="hover:text-[var(--text)] transition-colors">{t.nav.bigRaces}</a>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 justify-self-end">
             <LanguageSwitcher />
             <a
               href="/create"
-              className="rounded bg-[var(--green)] text-[var(--bg)] px-3 sm:px-5 py-2 text-xs sm:text-sm font-bold tracking-wide shadow-[0_0_18px_rgba(22,193,114,0.45)] hover:brightness-110 transition shrink-0"
+              className="rounded-sm bg-[var(--text)] text-[var(--bg)] px-3 sm:px-5 py-2 text-xs sm:text-sm font-bold tracking-wide hover:bg-[var(--green)] transition-colors shrink-0"
             >
               {t.nav.playNow}
             </a>
@@ -181,336 +151,210 @@ export default function Home() {
         </nav>
       </header>
 
-      {/* HERO */}
-      <section className="relative min-h-[100svh] flex items-center pt-24 sm:pt-20 overflow-hidden">
+      {/* HERO — imagem fullscreen, apenas os dois botões no centro */}
+      <section className="relative h-svh min-h-[560px] w-full overflow-hidden">
+        <Image
+          src={heroImage}
+          alt="Cavalo de corrida cruzando a pista sob o sol"
+          fill
+          priority
+          placeholder="blur"
+          sizes="100vw"
+          className="object-cover"
+        />
+        {/* leve escurecida geral só pra dar contraste nos botões */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 opacity-[0.15]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(115deg, var(--green) 0px, var(--green) 2px, transparent 2px, transparent 90px)",
-            animation: "speedlines 6s linear infinite",
-          }}
+          className="absolute inset-0 bg-black/25"
         />
+        {/* fade pra emendar com o cream da próxima seção */}
         <div
           aria-hidden="true"
-          className="absolute -top-1/3 right-[-10%] h-[140%] w-[70%] rounded-full blur-3xl opacity-25"
-          style={{ background: "radial-gradient(circle, var(--green), transparent 65%)" }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-1/3 left-[-10%] h-[120%] w-[60%] rounded-full blur-3xl opacity-20"
-          style={{ background: "radial-gradient(circle, var(--crimson), transparent 65%)" }}
+          className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[var(--bg)] to-transparent"
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-10 grid md:grid-cols-2 gap-10 items-center">
-          <div>
-            <h1 className="font-display text-5xl sm:text-6xl md:text-7xl leading-[0.95] tracking-wide uppercase">
-              {t.home.hero.title1}
-              <br />
-              <span className="text-[var(--green)]">{t.home.hero.titleGreen}</span> {t.home.hero.title3}
-            </h1>
-            <p className="mt-6 text-base sm:text-lg text-[var(--muted)] max-w-md">
-              {t.home.hero.subtitle}
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3 sm:gap-4">
-              <a
-                id="jogar"
-                href="/create"
-                className="rounded bg-[var(--green)] text-[var(--bg)] px-6 sm:px-8 py-3.5 sm:py-4 font-display text-base sm:text-lg tracking-wide uppercase shadow-[0_0_30px_rgba(22,193,114,0.5)] hover:brightness-110 transition"
-              >
-                {t.home.hero.playCta}
-              </a>
-              <a
-                href="#como-jogar"
-                className="rounded border-2 border-white/15 px-6 sm:px-8 py-3.5 sm:py-4 font-display text-base sm:text-lg tracking-wide uppercase hover:border-white/40 transition"
-              >
-                {t.home.hero.howCta}
-              </a>
-            </div>
-            <p className="mt-4 text-xs text-[var(--muted)] font-mono">
-              {t.home.hero.badge}
-            </p>
-          </div>
-
-          {/* mock interativo da tela de criação de cavalo — apenas uma prévia,
-              não altera nada no jogo em si */}
-          <div className="relative">
-            <div className="rounded-xl border border-white/10 bg-[var(--bg-alt)] p-5 sm:p-6 shadow-2xl">
-              <div className="flex items-center justify-between text-xs font-mono uppercase tracking-widest text-[var(--muted)]">
-                <span>{t.home.preview.title}</span>
-                <span className="text-[var(--green)]">{t.home.preview.previewTag}</span>
-              </div>
-
-              {/* sexo */}
-              <div className="mt-5">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.sex}</p>
-                <div className="flex gap-2">
-                  {sexes.map((s) => (
-                    <button
-                      key={s.value}
-                      type="button"
-                      onClick={() => setPreviewSex(s.value)}
-                      className={`flex-1 text-center rounded border py-2 text-sm transition-colors cursor-pointer ${
-                        previewSex === s.value
-                          ? "border-[var(--green)] bg-[var(--green)]/10 font-semibold text-[var(--green)]"
-                          : "border-white/10 text-[var(--muted)] hover:border-white/25"
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* nome */}
-              <div className="mt-4">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.name}</p>
-                <div className="rounded border border-white/10 bg-black/20 px-3 py-2 focus-within:border-[var(--green)]/60 transition-colors">
-                  <input
-                    value={previewName}
-                    onChange={(e) => setPreviewName(e.target.value.toUpperCase().slice(0, 18))}
-                    maxLength={18}
-                    placeholder={t.home.preview.namePlaceholder}
-                    className="w-full bg-transparent font-display text-lg tracking-wide outline-none placeholder:text-[var(--muted)]/60 cursor-text"
-                  />
-                </div>
-              </div>
-
-              {/* estilo */}
-              <div className="mt-4">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.style}</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {styles.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setPreviewStyle(s)}
-                      className={`text-center rounded border py-1.5 text-xs transition-colors cursor-pointer ${
-                        s === previewStyle
-                          ? "border-[var(--green)] bg-[var(--green)]/10 text-[var(--green)] font-semibold"
-                          : "border-white/10 text-[var(--muted)] hover:border-white/25"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* época */}
-              <div className="mt-4">
-                <p className="text-[11px] uppercase tracking-widest text-[var(--muted)] mb-2">{t.home.preview.era}</p>
-                <button
-                  type="button"
-                  onClick={() => setPreviewEraIndex((i) => (i + 1) % eras.length)}
-                  className="w-full flex items-center justify-between rounded border border-[var(--gold)]/50 bg-[var(--gold)]/10 px-3 py-2 hover:border-[var(--gold)]/80 transition-colors cursor-pointer"
-                >
-                  <span className="text-sm font-semibold text-[var(--gold)]">{previewEra.key}</span>
-                  <span className="font-mono text-xs text-[var(--gold)]">{previewEra.years}</span>
-                </button>
-                <p className="mt-1.5 text-[10px] text-[var(--muted)]">{t.home.preview.eraHint}</p>
-              </div>
-            </div>
-            <div
-              aria-hidden="true"
-              className="absolute -inset-2 -z-10 rounded-xl blur-2xl opacity-30"
-              style={{ background: "var(--green)" }}
-            />
+        <div className="relative z-10 flex h-full items-center justify-center px-6">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <a
+              id="jogar"
+              href="/create"
+              className="rounded-sm bg-[var(--green)] text-white px-8 sm:px-10 py-3.5 sm:py-4 font-display text-lg sm:text-xl tracking-wide uppercase shadow-[0_12px_40px_rgba(0,0,0,0.35)] hover:brightness-110 transition"
+            >
+              {t.home.hero.playCta}
+            </a>
+            <a
+              href="#como-jogar"
+              className="rounded-sm border-2 border-white/80 bg-white/10 backdrop-blur-sm px-8 sm:px-10 py-3.5 sm:py-4 font-display text-lg sm:text-xl tracking-wide uppercase text-white hover:bg-white/20 hover:border-white transition"
+            >
+              {t.nav.howToPlay}
+            </a>
           </div>
         </div>
 
-        <style>{`
-          @keyframes speedlines {
-            from { background-position: 0 0; }
-            to { background-position: 300px 0; }
-          }
-        `}</style>
+        {/* pequeno indicador de scroll */}
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-white/80 font-mono text-[10px] uppercase tracking-[0.35em] flex flex-col items-center gap-1.5">
+          <span>Scroll</span>
+          <span className="block h-6 w-px bg-white/60" />
+        </div>
       </section>
 
-      {/* ÉPOCAS */}
-      <section id="epocas" className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-        <div className="flex items-end justify-between flex-wrap gap-4 mb-10">
-          <div>
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-              {t.home.erasSection.eyebrow}
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2">
-              {t.home.erasSection.title}
-            </h2>
-          </div>
-          <p className="text-[var(--muted)] max-w-sm">
+      {/* ÉPOCAS — grid editorial 2x2 */}
+      <section id="epocas" className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
+        <div className="max-w-2xl mb-12">
+          <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+            {t.home.erasSection.eyebrow}
+          </span>
+          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide uppercase mt-3 text-[var(--text)] leading-[0.95]">
+            {t.home.erasSection.title}
+          </h2>
+          <p className="mt-5 text-[var(--muted)] max-w-lg leading-relaxed">
             {t.home.erasSection.description}
           </p>
         </div>
 
-        {eras.map((era) => (
-          <div
-            key={era.key}
-            className="rounded-xl border border-[var(--gold)]/30 bg-[var(--bg-alt)] p-5 sm:p-8 mt-6 hover:border-[var(--gold)]/60 transition-colors"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-display text-2xl sm:text-3xl tracking-wide uppercase text-[var(--gold)]">
-                  {era.key}
-                </h3>
-                <p className="font-mono text-sm text-[var(--muted)] mt-1">{era.years}</p>
-              </div>
-              <span className="font-mono text-xs font-bold text-[var(--bg)] bg-[var(--gold)] rounded px-2.5 py-1 uppercase">
-                {t.common.status.available}
-              </span>
-            </div>
-            <p className="mt-4 text-[var(--muted)] max-w-2xl">{t.eras[era.key].desc}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {era.horses.map((h) => (
-                <span
-                  key={h}
-                  className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-sm text-[var(--text)] uppercase"
-                >
-                  {h}
+        <div className="grid md:grid-cols-2 gap-px bg-[var(--line)] border border-[var(--line)]">
+          {eras.map((era) => (
+            <article
+              key={era.key}
+              className="bg-[var(--bg-alt)] p-6 sm:p-8 flex flex-col"
+            >
+              <div className="flex items-baseline justify-between gap-3 mb-4">
+                <p className="font-mono text-xs tracking-[0.2em] text-[var(--muted)]">{era.years}</p>
+                <span className="font-mono text-[10px] font-bold text-[var(--muted)] uppercase tracking-[0.2em]">
+                  {t.common.status.available}
                 </span>
-              ))}
-            </div>
-          </div>
-        ))}
+              </div>
+              <h3 className="font-display text-3xl sm:text-4xl tracking-wide uppercase text-[var(--text)]">
+                {era.key}
+              </h3>
+              <p className="mt-4 text-[var(--muted)] leading-relaxed flex-1">
+                {t.eras[era.key].desc}
+              </p>
+              <div className="mt-6 pt-5 border-t border-[var(--line)] flex flex-wrap gap-x-3 gap-y-1.5 text-sm text-[var(--text)]">
+                {era.horses.map((h, i) => (
+                  <span key={h} className="uppercase tracking-wide">
+                    {h}
+                    {i < era.horses.length - 1 && (
+                      <span className="ml-3 text-[var(--muted)]/50">·</span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
 
         <p className="mt-6 text-sm text-[var(--muted)] font-mono">
           {t.home.erasSection.moreSoon}
         </p>
       </section>
 
-      {/* HALL DA FAMA */}
-      <section className="bg-[var(--bg-alt)] border-y border-white/5">
-        <div className="mx-auto max-w-6xl px-6 py-24">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-            {t.home.hall.eyebrow}
-          </span>
-          <h2 className="font-display text-4xl md:text-5xl tracking-wide uppercase mt-2 mb-10">
-            {t.home.hall.title}
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* HALL DA FAMA — cards editoriais com sotaque de cor */}
+      <section className="bg-[var(--bg-alt)] border-y border-[var(--line)]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
+          <div className="max-w-2xl mb-12">
+            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+              {t.home.hall.eyebrow}
+            </span>
+            <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide uppercase mt-3 text-[var(--text)] leading-[0.95]">
+              {t.home.hall.title}
+            </h2>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
             {legends.map((h) => {
               const meta = t.legends[h.key];
               return (
-                <div
-                  key={h.key}
-                  className="group rounded-xl border border-white/10 bg-[var(--bg)] p-5 hover:border-white/30 transition-colors flex flex-col"
-                >
-                  <div
-                    className="rounded-lg flex items-center justify-center text-center px-3 py-3 mb-4 h-24 shrink-0 transition-transform group-hover:scale-[1.02]"
-                    style={{
-                      background: `linear-gradient(135deg, ${h.color}22, transparent)`,
-                      border: `1px solid ${h.color}55`,
-                    }}
+                <article key={h.key} className="group">
+                  <span
+                    aria-hidden="true"
+                    className="block h-px w-10 mb-5 transition-all group-hover:w-16"
+                    style={{ background: h.accent }}
+                  />
+                  <p
+                    className="font-display text-xl sm:text-2xl italic leading-tight tracking-wide"
+                    style={{ color: h.accent }}
                   >
-                    <p
-                      className="font-display text-lg leading-tight tracking-wide line-clamp-2"
-                      style={{ color: h.color }}
-                    >
-                      “{meta.nickname}”
-                    </p>
-                  </div>
-                  <p className="font-display text-lg tracking-wide">{h.key}</p>
-                  <div className="mt-1 flex items-center gap-2 text-xs">
-                    <span className="text-[var(--muted)]">{h.style}</span>
-                    <span className="text-[var(--muted)]/40">·</span>
-                    <span className="font-mono text-[var(--muted)]">{h.era}</span>
-                  </div>
-                  <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
+                    “{meta.nickname}”
+                  </p>
+                  <p className="mt-3 font-display text-2xl tracking-wide uppercase text-[var(--text)]">
+                    {h.key}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                    {h.style} · {h.era}
+                  </p>
+                  <p className="mt-4 text-sm text-[var(--muted)] leading-relaxed">
                     {meta.achievement}
                   </p>
-                </div>
+                </article>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* COMO JOGAR */}
-      <section id="como-jogar" className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-        <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-          {t.home.howSection.eyebrow}
-        </span>
-        <h2 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2 mb-12">
-          {t.home.howSection.title}
-        </h2>
-        <div className="grid md:grid-cols-2 gap-8">
+      {/* COMO JOGAR — passos numerados grandes */}
+      <section id="como-jogar" className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
+        <div className="max-w-2xl mb-14">
+          <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+            {t.home.howSection.eyebrow}
+          </span>
+          <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide uppercase mt-3 text-[var(--text)] leading-[0.95]">
+            {t.home.howSection.title}
+          </h2>
+        </div>
+        <div className="grid md:grid-cols-2 gap-10 md:gap-16">
           {steps.map((s, i) => (
-            <div key={s.title} className="relative">
-              <svg
-                viewBox="0 0 24 24"
-                className="h-10 w-10 fill-[var(--green)] mb-4 drop-shadow-[0_0_10px_rgba(22,193,114,0.4)]"
-              >
-                {s.icon}
-              </svg>
-              <h3 className="font-display text-xl sm:text-2xl tracking-wide uppercase">
-                {s.title}
-              </h3>
-              <p className="mt-3 text-[var(--muted)] leading-relaxed">{s.desc}</p>
-              {i < steps.length - 1 && (
-                <span className="hidden md:block absolute top-5 -right-4 text-white/10 text-2xl">›</span>
-              )}
+            <div key={s.title} className="flex gap-5 sm:gap-6">
+              <span className="font-display text-5xl sm:text-6xl leading-none text-[var(--green)] shrink-0 tabular-nums">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="pt-1">
+                <h3 className="font-display text-xl sm:text-2xl tracking-wide uppercase text-[var(--text)]">
+                  {s.title}
+                </h3>
+                <p className="mt-3 text-[var(--muted)] leading-relaxed">{s.desc}</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* GRANDES PROVAS */}
-      <section id="provas" className="bg-[var(--bg-alt)] border-y border-white/5">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--green)]">
-            {t.home.racesSection.eyebrow}
-          </span>
-          <h2 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-wide uppercase mt-2 mb-10">
-            {t.home.racesSection.title}
-          </h2>
-          <div className="grid sm:grid-cols-2 gap-5">
+      {/* GRANDES PROVAS — lista editorial minimalista */}
+      <section id="provas" className="bg-[var(--bg-alt)] border-y border-[var(--line)]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
+          <div className="max-w-2xl mb-12">
+            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[var(--muted)]">
+              {t.home.racesSection.eyebrow}
+            </span>
+            <h2 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide uppercase mt-3 text-[var(--text)] leading-[0.95]">
+              {t.home.racesSection.title}
+            </h2>
+          </div>
+          <ul className="border-t border-[var(--line)]">
             {races.map((r) => (
-              <div
+              <li
                 key={r.name}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[var(--bg)] px-5 sm:px-6 py-4 sm:py-5 hover:border-[var(--green)]/40 transition-colors"
+                className="flex items-center justify-between gap-4 py-5 sm:py-6 border-b border-[var(--line)] group"
               >
-                <div className="min-w-0">
-                  <p className="font-display text-xl sm:text-2xl tracking-wide truncate">{r.name}</p>
-                  <p className="text-sm text-[var(--muted)] mt-1">{r.place}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-2xl sm:text-3xl tracking-wide uppercase text-[var(--text)] truncate">
+                    {r.name}
+                  </p>
+                  <p className="mt-1 font-mono text-xs tracking-[0.15em] text-[var(--muted)] uppercase">
+                    {r.place}
+                  </p>
                 </div>
-                <span className="shrink-0 font-mono text-xs font-bold text-[var(--bg)] bg-[var(--gold)] rounded px-2.5 py-1">
+                <span className="shrink-0 font-mono text-xs font-bold text-[var(--text)] border border-[var(--text)] rounded-sm px-2.5 py-1 tracking-wider">
                   {r.tag}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA FINAL */}
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(115deg, var(--green) 0px, var(--green) 2px, transparent 2px, transparent 90px)",
-          }}
-        />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24 text-center">
-          <h2 className="font-display text-3xl sm:text-4xl md:text-6xl tracking-wide uppercase">
-            {t.home.finalCta.title}
-          </h2>
-          <p className="mt-4 text-[var(--muted)] max-w-md mx-auto">
-            {t.home.finalCta.desc}
-          </p>
-          <a
-            href="/create"
-            className="inline-block mt-8 rounded bg-[var(--green)] text-[var(--bg)] px-8 sm:px-10 py-3.5 sm:py-4 font-display text-lg sm:text-xl tracking-wide uppercase shadow-[0_0_30px_rgba(22,193,114,0.5)] hover:brightness-110 transition"
-          >
-            {t.home.finalCta.cta}
-          </a>
+          </ul>
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-white/5">
+      <footer className="border-t border-[var(--line)] bg-[var(--bg-alt)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--muted)] text-center sm:text-left">
           <span>{t.home.footer.copyright}</span>
           <div className="flex gap-6">
